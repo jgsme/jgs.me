@@ -25,6 +25,11 @@ function parseTag(line: string): AdventTag {
     number,
     number,
   ];
+  // web の /advent/<年> は 2000〜2099 しか出さない。外の年は書いても
+  // 見えないので、黙って保存せずここで弾く。
+  if (year < 2000 || year > 2099) {
+    throw new AdventTagError(`advent tag: year ${year} is outside 2000..2099`);
+  }
   if (startDay < 1 || endDay > 31 || startDay > endDay) {
     throw new AdventTagError(
       `advent tag: period ${startDay}-${endDay} is outside 1..31`,

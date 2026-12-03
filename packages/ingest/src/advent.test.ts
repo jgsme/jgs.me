@@ -27,6 +27,9 @@ describe("extractAdvent", () => {
   it("本文が印だけなら空の本文", () => {
     expect(extractAdvent("[adv:2026:01-25:01]").content).toBe("");
   });
+  it.each([2000, 2099])("年 %i は受ける", (year) => {
+    expect(extractAdvent(`[adv:${year}:01-25:01]`).advent?.year).toBe(year);
+  });
   it("文中の [adv:…] は印とみなさない", () => {
     expect(extractAdvent("見て [adv:2026:01-25:01] ね").advent).toBeNull();
   });
@@ -38,6 +41,8 @@ describe("extractAdvent", () => {
     ["NN が日数を超える", "[adv:2026:05-07:04]"],
     ["NN が 0", "[adv:2026:05-07:00]"],
     ["書式違い", "[adv:2026:3]"],
+    ["年が 2000 より前", "[adv:0026:01-25:01]"],
+    ["年が 2099 より後", "[adv:2100:01-25:01]"],
   ])("%s は AdventTagError", (_, content) => {
     expect(() => extractAdvent(content)).toThrow(AdventTagError);
   });

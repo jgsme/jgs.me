@@ -10,7 +10,9 @@ type Data = Awaited<ReturnType<typeof data>>;
 const Page = () => {
   const d = useData<Data>();
   return (
-    <AdventScene year={d.year} lead={d.lead} days={d.days}>
+    // vike はクライアント遷移でページを key 無しで描き直す。年で key しないと、
+    // 別の年に移っても開いた状態 (opened) や光を当てた日が前の年のまま残る。
+    <AdventScene key={d.year} year={d.year} lead={d.lead} days={d.days}>
       <AdventGrid year={d.year} lead={d.lead} days={d.days} />
     </AdventScene>
   );

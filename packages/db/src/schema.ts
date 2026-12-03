@@ -201,6 +201,37 @@ export const pageLinks = sqliteTable(
   ],
 );
 
+// 一人アドベントカレンダーの年ごとの期間。最後に保存した印の期間を正にする。
+export const adventCalendars = sqliteTable("advent_calendar", {
+  year: integer("year", { mode: "number" }).primaryKey(),
+  startDay: integer("startDay", { mode: "number" }).notNull(),
+  endDay: integer("endDay", { mode: "number" }).notNull(),
+  updated: text("updated")
+    .notNull()
+    .default(sql`(CURRENT_TIMESTAMP)`),
+});
+
+// アドベントの日に割り当てた page。新しく印を付けた時だけ、同じ (year, day) の
+// 既存の割り当てを奪う。
+export const advents = sqliteTable(
+  "advent",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    pageID: integer("pageID")
+      .notNull()
+      .references(() => pages.id),
+    year: integer("year", { mode: "number" }).notNull(),
+    day: integer("day", { mode: "number" }).notNull(),
+    created: text("created")
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (t) => [
+    uniqueIndex("advent_page_id_unique").on(t.pageID),
+    uniqueIndex("advent_year_day_unique").on(t.year, t.day),
+  ],
+);
+
 // 類似度の計算世代。書き込みは INSERT のみで、表示の切り替えは current の UPDATE 1 行で行う。
 // 途中まで入った run は current を立てなければ表示に出ないので、ロールバックが要らない。
 export const similarityRuns = sqliteTable("similarity_run", {

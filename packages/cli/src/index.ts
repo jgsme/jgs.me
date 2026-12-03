@@ -144,6 +144,7 @@ function main(): void {
   }
 
   const changesByTable: Record<TargetTable, number> = {
+    advent: 0,
     article: 0,
     clip: 0,
     excluded_page: 0,

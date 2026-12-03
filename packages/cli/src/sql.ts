@@ -1,4 +1,6 @@
+// 削除は この順で回る。advent は article への FK (pageID) を持つので article より前。
 export const TARGET_TABLES = [
+  "advent",
   "article",
   "clip",
   "excluded_page",
@@ -8,6 +10,7 @@ export type TargetTable = (typeof TARGET_TABLES)[number];
 
 /** 集約 SELECT が返す、テーブルごとの在籍数の列名 */
 export const PRESENCE_COLUMN: Record<TargetTable, string> = {
+  advent: "in_advent",
   article: "in_article",
   clip: "in_clip",
   excluded_page: "in_excluded",

@@ -32,6 +32,9 @@ app.use("/zets*", createCacheMiddleware(86400));
 // druck の一覧。ingest が create / update のたびに /drucks を purge する。
 app.use("/drucks*", createCacheMiddleware(86400));
 app.use("/on-this-day/*", createCacheMiddleware(86400));
+// アドベントカレンダー。記事を出した日のマスと today の枠が変わるので短く焼く。
+// ingest は purge しないので、出してから最大 5 分は前のまま。
+app.use("/advent/*", createCacheMiddleware(300));
 // 検索サジェストは打鍵ごとに飛ぶ。同じ語は他人の打鍵とも重なるので、
 // 短く焼くだけで D1 を引く回数がまとめて減る。
 app.use("/api/search/suggest", createCacheMiddleware(300));

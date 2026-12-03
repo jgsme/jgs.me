@@ -14,6 +14,10 @@ type Context = PageContextServer & {
 };
 
 const data = async (c: Context) => {
+  // vike-react の useConfig は最初の await より前に呼ぶ (await の後では
+  // 同期の page context が外れていて投げる)。config() を呼ぶのは後でよい。
+  const config = useConfig();
+
   // 年として読めないものは D1 を引かない。
   const raw = c.routeParams.year;
   if (!/^\d{4}$/.test(raw)) throw render(404);
@@ -42,7 +46,6 @@ const data = async (c: Context) => {
   // 最大 5 分は前の日のまま出る。
   const today = jstDate(new Date().toISOString()) ?? "";
 
-  const config = useConfig();
   config({ title: `ADVENT CALENDAR ${year} - I am Electrical machine` });
 
   return {

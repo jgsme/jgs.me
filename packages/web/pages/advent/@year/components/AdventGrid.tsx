@@ -56,7 +56,7 @@ const DayCell = ({ d }: { d: AdventDay }) => {
 // WebGPU の無い端末・JS の無い環境でも読める素の暦。黒地に白い文字。
 export const AdventGrid = ({ year, lead, days }: Props) => (
   <main className="min-h-screen bg-ink text-paper px-4 py-8">
-    <h1 className="max-w-content mx-auto mb-8 text-6xl font-bold">
+    <h1 className="max-w-content mx-auto mb-8 text-4xl md:text-6xl font-bold">
       ADVENT CALENDAR {year}
     </h1>
     <div className="overflow-x-auto">

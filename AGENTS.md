@@ -118,7 +118,7 @@ npx wrangler d1 migrations apply w --remote  # 適用
 7. `pages/on-this-day/@mmdd/` — 周年日記（`/on-this-day/@mmdd`）。`article.date` の月日が一致する記事を年ごとにグルーピングする。
 8. `pages/drucks/` — druck 一覧（`/drucks`、`druck.date` 降順、`?p=N`）。入口はトップの druck 枠（最近 6 件）の「もっと見る」だけ。共有 URL は `/d/{druck.id}`（`/pages/{title}` へリダイレクト）。Bluesky / Threads の投稿文は題を先頭に置く (本文の頭が HTML のヘッダの飾りの文字になりがちなため。`leadTitle`)。
 9. `pages/draft/@key/` — 公開前の article（`/drafts/<鍵>`）。page を引かず `draft` 表だけを読む。edge cache に載せず（`createCacheMiddleware` を通さない）、`Cache-Control: no-store` / `X-Robots-Tag: noindex` / `Referrer-Policy: no-referrer` を返す。このヘッダは `+data`（`applyDraftHeaders`）と `draftHeaders.ts` の `draftHeadersMiddleware`（`+server.ts` が `/drafts/*` に mount する）の 2 箇所で積む。`+data` が `render(404)` を投げると vike は新しい pageContext でエラーページを描き、`+data` で積んだ分が落ちるため、404 にも middleware で付ける。`<title>` と `og:title` は固定の `下書き - I am Electrical machine`（`+title.ts`。vike-react は `title` から `og:title` も出すので題を入れない）で、description・OG 画像・OG の題と抜粋は出さない。gtag は `pages/+Head.tsx` が `isDraftPath` で外す（鍵入りの URL を Google に渡さない）。`+Head` は最初の document にしか描かれないので、draft への出入りは `+onPageTransitionStart`（`hardNavigateIfDraftTransition`）でページを丸ごと読み込み、普通のページから始めたセッションに gtag が残らないようにする。詳細は「draft (公開前の確認)」。
-10. `pages/advent/@year/` — 一人アドベントカレンダー（`/advent/<年>`）。その年の `advent_calendar` の期間の日数分 (1〜31) の箱を出す。出た日 (`advent` 行がある日) は記事へのリンク、`today` は JST の今日でまだ記事が無い日、それ以外 (出し忘れた過去も) は `future` でリンク無し。期間の外の日の `advent` 行は出さない。`advent_calendar` に行が無い年・年が 2000〜2099 の外は 404 (D1 を引く前に弾く)。`+server.ts` が `/advent/*` を `s-maxage=300` で edge に載せる。ingest は purge しないので、新しい記事・日付替わりの反映は最大 5 分遅れる。`pages/Layout.tsx` は `isAdventData` (`utils/advent.ts`) なら children だけ描く (赤帯・検索窓なし。HTML article と同じ)。
+10. `pages/advent/@year/` — 一人アドベントカレンダー（`/advent/<年>`）。その年の `advent_calendar` の期間の日数分 (1〜31) の箱を出す。出た日 (`advent` 行があり、その page が `article` にある日。article でない page の行は出さない) は記事へのリンク、`today` は JST の今日でまだ記事が無い日、それ以外 (出し忘れた過去も) は `future` でリンク無し。期間の外の日の `advent` 行は出さない。`advent_calendar` に行が無い年・年が 2000〜2099 の外は 404 (D1 を引く前に弾く)。`+server.ts` が `/advent/*` を `s-maxage=300` で edge に載せる。ingest は purge しないので、新しい記事・日付替わりの反映は最大 5 分遅れる。`pages/Layout.tsx` は `isAdventData` (`utils/advent.ts`) なら children だけ描く (赤帯・検索窓なし。HTML article と同じ)。
     表示は 2 段。SSR は常に素のグリッド (`AdventGrid`、月曜始まり 7 列) を出す。クライアントで画面幅 768px 以上・`navigator.gpu` あり・vgpu の `init()` 成功の全部が揃った時だけ、`AdventScene` が WebGPU のシーン (ネオン・ガラスの箱・金属のタイトル、`scene/`) をその上に重ねてグリッドを隠す。vgpu は `import("vgpu")` と `import("../scene/startScene")` の dynamic import で、条件を満たすまで読まず、Worker の bundle に入らない。`+Page.tsx` は `AdventScene` を `key={year}` で描く (vike はクライアント遷移で key 無しに描き直すので、無いと別の年に開いた状態と光を当てた日が残る)。色・寸法はシェーダーと JS の計算値に置き、class には出さない。
 
 zet 本文も R2 の `.sb`。画像は取り込み時に PDS の blob を w-media に写し、Image Transformations 用に r2.jgs.me の URL に差し替える。写せなかった blob だけ getBlob URL に `#.png` を付けて画像として読み込み、`pnpm zet-rehost` で後から拾う。
@@ -222,8 +222,8 @@ publication record は `at://did:web:ds.jgs.me/site.standard.publication/3mz7iuy
 
 - 印の正規表現は `^\[adv:(\d{4}):(\d{2})-(\d{2}):(\d{2})\]$`。行全体 (前後の空白は可) が合う行だけが印。月は 12 月で固定。文中の `[adv:…]` は印でなく普通の本文
 - 読むのは **article の create / update と draft の公開だけ**。clip / zet / document は読まず、書いても普通の本文
-- 印の行は `parseEntry` が本文から取り除く。`.sb`・w-md・`page_link`・抜粋・AP / Bluesky / Threads は取り除いた後の本文だけを見る (印が bracket link として出ない)。保存する mf2 には残るので `q=source` は元のまま返る。draft の preview 用 `.sb` からも消えるが、draft の create / update は advent を書かない (page が無いため)
-- 400 (`invalid_request`): 印の行が 2 つ以上、SS・EE が 01〜31 の外、SS > EE、NN が 1〜(EE-SS+1) の外、`[adv:` で始まる行なのに書式違い。黙って公開しない
+- 印の行は `extractAdvent` (`packages/ingest/src/advent.ts`) が本文から取り除く。`parseEntry` の後に、`micropub.ts` の create / update と `draft.ts` (create / update / 公開) の handler が呼ぶ (clip の本文には呼ばない)。`.sb`・w-md・`page_link`・抜粋・AP / Bluesky / Threads は取り除いた後の本文だけを見る (印が bracket link として出ない)。保存する mf2 には残るので `q=source` は元のまま返る。draft の preview 用 `.sb` からも消えるが、draft の create / update は advent を書かない (page が無いため)
+- 400 (`invalid_request`): 印の行が 2 つ以上、YYYY が 2000〜2099 の外 (web が 404 にする年を黙って書かない)、SS・EE が 01〜31 の外、SS > EE、NN が 1〜(EE-SS+1) の外、`[adv:` で始まる行なのに書式違い。黙って公開しない
 - 期間は**最後に保存した印の (SS, EE)** が正。印付きの保存のたびに `advent_calendar` を upsert する。直すには、どれか 1 本の印を直して出し直す。期間の外になった日の `advent` 行は残るが箱に出ない
 - 枠の先着は後勝ち。**新しく適用された印だけ**が枠を奪う (create・draft の公開・update で印が変わった時)。奪うと前の記事の `advent` 行を消して入れ替える (前の記事は残る)。印が変わらない update は取り返さない。判定は今の `advent` 行と、保存済み mf2 の印 (`prev`) との比較。update で印が消えたら行を消す
 - `pnpm undo` は `advent` の行も消す (`advent_calendar` は触らない。`packages/cli/src/sql.ts`)
@@ -232,7 +232,7 @@ publication record は `at://did:web:ds.jgs.me/site.standard.publication/3mz7iuy
 
 - vgpu の `.wgsl` import は `packages/web/vite.config.ts` の `wgslVitePlugin()` (`@vgpu/wgsl/loader-vite`) と `packages/web/wgsl-env.d.ts` が要る。外すと build / typecheck が落ちる
 - `+data.ts` の `useConfig()` は最初の `await` より前に呼ぶ (後に呼ぶと効かない)
-- `advent` は `page` に FK (pageID)。削除 (`pnpm undo`) は `advent` を article より先に回す
+- `advent` の FK (pageID) は `page.id` を指す (article ではない)。`pnpm undo` は page 行を消さないので、`TARGET_TABLES` で `advent` を先頭に置いている順に意味は無い
 
 #### advent の機能を出す順
 

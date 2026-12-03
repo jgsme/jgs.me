@@ -56,7 +56,7 @@ function presenceCount(row: Row, table: TargetTable): number {
   return count;
 }
 
-/** filter は全要素を評価するので、4 列すべてが検証される */
+/** filter は全要素を評価するので、5 列すべてが検証される */
 function registeredTables(row: Row): TargetTable[] {
   return TARGET_TABLES.filter((table) => presenceCount(row, table) > 0);
 }

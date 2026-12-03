@@ -1,4 +1,4 @@
-// 削除は この順で回る。advent は article への FK (pageID) を持つので article より前。
+// 削除は この順で回る。advent の FK (pageID) は page.id を指し、どの表も page 行を消さないので順に意味は無い。
 export const TARGET_TABLES = [
   "advent",
   "article",

@@ -9,7 +9,7 @@ import {
   target,
   texture,
 } from "vgpu";
-import type { Gpu, Target, Texture } from "vgpu";
+import type { Frame, Gpu, Target, Texture } from "vgpu";
 import { box } from "vgpu/scene";
 import type { AdventDay } from "../adventDays";
 import bgShader from "./bg.wgsl";
@@ -380,6 +380,9 @@ export const startScene = async (
   canvas: HTMLCanvasElement,
   allCells: SceneCell[],
   title: string[],
+  // 描画を続けられなくなった (device lost・frame が投げた) ときに 1 回だけ呼ぶ。
+  // dispose した後は呼ばない
+  onFail: (reason: unknown) => void,
 ): Promise<Scene> => {
   const cells = allCells.slice(0, MAX_BOXES);
   const s = surface(gpu, canvas, { dpr: [1, 2] });
@@ -578,9 +581,30 @@ export const startScene = async (
   let anim = 0;
   let animWant = 0;
 
+  let disposed = false;
+  let failed = false;
+  const fail = (reason: unknown) => {
+    if (disposed || failed) return;
+    failed = true;
+    onFail(reason);
+  };
+  // dispose (gpu.dispose) でも device は lost になるが、そのときは disposed が立っている
+  void gpu.lost.then(fail);
+
   const loop = frameLoop(gpu, (f) => {
     // タブが裏に回っている間は何も描かない
     if (document.hidden) return;
+    try {
+      drawFrame(f);
+    } catch (e) {
+      // 投げ直すと vgpu がこの frame を取り消して loop を止める。
+      // 後始末は loop の外 (次の task) で
+      setTimeout(() => fail(e));
+      throw e;
+    }
+  });
+
+  function drawFrame(f: Frame) {
     const t = time.time;
     const dt = Math.max(0, Math.min(0.05, t - prev));
     prev = t;
@@ -792,9 +816,8 @@ export const startScene = async (
       pass.draw(rig);
       if (anim < 1) pass.draw(panelsFront);
     });
-  });
+  }
 
-  let disposed = false;
   return {
     scatter: (on) => {
       animWant = on ? 1 : 0;

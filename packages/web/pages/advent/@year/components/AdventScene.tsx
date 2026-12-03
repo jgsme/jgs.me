@@ -118,7 +118,14 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
           return;
         }
         const title = ["ADVENT", "CALENDAR", String(year)];
-        const scene = await mods.start(gpu, canvas, cells, title);
+        // 描き始めた後で device を失った・frame が投げたら、シーンを畳んで素の暦に戻す。
+        // setMods(null) でこの effect の cleanup が走り、dispose と setActive(false) をする
+        const onFail = (reason: unknown) => {
+          if (cancelled) return;
+          console.warn("WebGPU のシーンが止まった", reason);
+          setMods(null);
+        };
+        const scene = await mods.start(gpu, canvas, cells, title, onFail);
         if (cancelled) {
           scene.dispose();
           return;

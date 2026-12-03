@@ -59,7 +59,9 @@ export const AdventGrid = ({ year, lead, days }: Props) => (
     <h1 className="max-w-content mx-auto mb-8 text-4xl md:text-6xl font-bold">
       ADVENT CALENDAR {year}
     </h1>
-    <div className="overflow-x-auto">
+    {/* relative: マスの sr-only (absolute) の基準をこの scroller にする。
+        無いと基準がページになり、右端の sr-only がページごと横に広げる */}
+    <div className="relative overflow-x-auto">
       <div className="max-w-content min-w-192 mx-auto">
         <div aria-hidden="true" className="grid grid-cols-7 gap-1 mb-1">
           {WEEKDAYS.map((w) => (

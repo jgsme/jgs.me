@@ -2,7 +2,7 @@ import type { PageContextServer } from "vike/types";
 import { render } from "vike/abort";
 import { eq } from "drizzle-orm";
 import { useConfig } from "vike-react/useConfig";
-import { adventCalendars, advents, pages } from "@jigsaw/db";
+import { adventCalendars, advents, articles, pages } from "@jigsaw/db";
 import { jstDate } from "@jigsaw/db/article-date";
 import { getDB } from "@/db/getDB";
 import type { Bindings } from "@/server/types";
@@ -40,6 +40,8 @@ const data = async (c: Context) => {
     .select({ day: advents.day, title: pages.title })
     .from(advents)
     .innerJoin(pages, eq(pages.id, advents.pageID))
+    // article でない page (clip・zet など) に付いた行は出さない
+    .innerJoin(articles, eq(articles.pageID, advents.pageID))
     .where(eq(advents.year, year));
 
   // today の判定は JST の暦日。edge に 5 分載るので、日付が変わってから

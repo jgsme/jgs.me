@@ -18,6 +18,7 @@ const input = (body = "題\n本文"): DraftPublishInput => ({
   mf2: "{}",
   created: "2026-11-10T15:30:00.000Z",
   date: "2026-11-11",
+  advent: null,
 });
 
 describe("draftPublishStatements", () => {
@@ -67,5 +68,24 @@ describe("draftPublishStatements", () => {
       "2026-11-10T15:30:00.000Z",
       "2026-11-11",
     ]);
+  });
+
+  it("公開: advent があれば advent_calendar と advent の文を同じ batch に積む", () => {
+    const sqls = draftPublishStatements(db, {
+      ...input(),
+      advent: { year: 2026, startDay: 1, endDay: 25, day: 1 },
+    }).map((s) => sqlOf(s).sql);
+    const cal = sqls.findIndex((s) => s.includes('"advent_calendar"'));
+    const adv = sqls.findIndex((s) => s.includes('insert into "advent"'));
+    const del = sqls.findIndex((s) => s.includes('delete from "draft"'));
+    expect(cal).toBeGreaterThan(0);
+    expect(adv).toBeGreaterThan(cal);
+    expect(del).toBeGreaterThan(adv);
+    expect(del).toBe(sqls.length - 1);
+  });
+
+  it("公開: advent が null なら advent の文は無い", () => {
+    const sqls = draftPublishStatements(db, input()).map((s) => sqlOf(s).sql);
+    expect(sqls.some((s) => s.includes('"advent'))).toBe(false);
   });
 });

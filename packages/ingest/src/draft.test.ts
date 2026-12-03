@@ -144,6 +144,39 @@ describe("createDraft", () => {
     expect(calls).toEqual([]);
   });
 
+  it("create: 印の行は下書きの本文から消す (advent は触らない)", async () => {
+    const { deps, state } = fakeDeps();
+    const res = await createDraft(
+      {
+        type: ["h-entry"],
+        properties: {
+          ...payload.properties,
+          content: ["本文\n[adv:2026:01-25:01]"],
+        },
+      },
+      deps,
+    );
+    expect(res.status).toBe(201);
+    expect(state.put).toEqual({ bodyKey: "sb-1", body: "題\n本文" });
+    // 保存する mf2 は送られてきたまま (印を残す)
+    expect(JSON.parse(state.inserted!.mf2).properties.content).toEqual([
+      "本文\n[adv:2026:01-25:01]",
+    ]);
+  });
+
+  it("create: 書き間違えた印は 400 で何も書かない", async () => {
+    const { deps, calls } = fakeDeps();
+    const res = await createDraft(
+      {
+        type: ["h-entry"],
+        properties: { ...payload.properties, content: ["本文\n[adv:2026:3]"] },
+      },
+      deps,
+    );
+    expect(res.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
   it("create: spoiler を行に持つ", async () => {
     const { deps, state } = fakeDeps();
     await createDraft(
@@ -267,6 +300,20 @@ describe("updateDraft", () => {
     );
     expect(res.status).toBe(500);
     expect(writes(calls)).toEqual([]);
+  });
+
+  it("update: 印の行は下書きの本文から消す", async () => {
+    const { deps, state } = fakeDeps();
+    const res = await updateDraft(
+      action({ replace: { content: ["本文\n[adv:2026:01-25:01]"] } }),
+      KEY,
+      deps,
+    );
+    expect(res.status).toBe(204);
+    expect(state.put).toEqual({ bodyKey: "sb-old", body: "題\n本文" });
+    expect(JSON.parse(state.updated!.mf2).properties.content).toEqual([
+      "本文\n[adv:2026:01-25:01]",
+    ]);
   });
 
   it("update: publish / putMd / notify を呼ばない", async () => {
@@ -446,6 +493,54 @@ describe("updateDraft", () => {
       );
       expect(rec.input!.body).toBe("題\n新");
       expect(state.put).toEqual({ bodyKey: "sb-old", body: "題\n新" });
+    });
+
+    it("公開: 印を publish に渡す", async () => {
+      const { deps, state, rec } = publishDeps();
+      await updateDraft(
+        action({
+          replace: {
+            content: ["本文\n[adv:2026:01-25:01]"],
+            "post-status": ["published"],
+          },
+        }),
+        KEY,
+        deps,
+      );
+      expect(rec.input!.advent).toEqual({
+        year: 2026,
+        startDay: 1,
+        endDay: 25,
+        day: 1,
+      });
+      expect(rec.input!.body).toBe("題\n本文");
+      expect(state.put).toEqual({ bodyKey: "sb-old", body: "題\n本文" });
+      // object に残す mf2 は印を含んだまま
+      expect(JSON.parse(rec.input!.mf2).properties.content).toEqual([
+        "本文\n[adv:2026:01-25:01]",
+      ]);
+    });
+
+    it("公開: 印が無ければ advent は null", async () => {
+      const { deps, rec } = publishDeps();
+      await updateDraft(publishAction, KEY, deps);
+      expect(rec.input!.advent).toBeNull();
+    });
+
+    it("公開: 書き間違えた印は 400 で何も書かない", async () => {
+      const { deps, calls } = publishDeps();
+      const res = await updateDraft(
+        action({
+          replace: {
+            content: ["本文\n[adv:2026:3]"],
+            "post-status": ["published"],
+          },
+        }),
+        KEY,
+        deps,
+      );
+      expect(res.status).toBe(400);
+      expect(calls).toEqual(["findByKey"]);
     });
 
     it("公開: update (行の更新) は呼ばない", async () => {

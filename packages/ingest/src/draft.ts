@@ -1,6 +1,7 @@
 import { jstDate } from "@jigsaw/db/article-date";
 import { draftPath } from "@jigsaw/db/draft";
 import { pagePath } from "@jigsaw/db/page-path";
+import { AdventTagError, extractAdvent, type AdventTag } from "./advent";
 import { buildSbBody } from "./body";
 import { pageImage } from "./firstImage";
 import { bestEffort, fail, message } from "./ingestResponse";
@@ -35,6 +36,8 @@ export type DraftPublishInput = {
   created: string;
   // jstDate(created)
   date: string | null;
+  // 本文の advent の印。本文 (body) からは取り除いてある。
+  advent: AdventTag | null;
 };
 
 export type DraftDeps = {
@@ -71,6 +74,21 @@ export function draftURL(key: string): string {
 
 const CLIP_REJECTED = "a clip cannot be a draft";
 
+// 本文から advent の印を取り出す。書き間違えた印は 400 (何も書く前に呼ぶ)。
+function readAdvent<E extends { content: string }>(
+  entry: E,
+):
+  | { ok: true; entry: E; advent: AdventTag | null }
+  | { ok: false; res: Response } {
+  try {
+    const { content, advent } = extractAdvent(entry.content);
+    return { ok: true, entry: { ...entry, content }, advent };
+  } catch (e) {
+    if (!(e instanceof AdventTagError)) throw e;
+    return { ok: false, res: fail(400, e.message) };
+  }
+}
+
 export async function createDraft(
   payload: unknown,
   deps: DraftDeps,
@@ -83,6 +101,11 @@ export async function createDraft(
   }
   // clip は下書きを持たない (公開の経路が article 専用のため)。
   if (isClip(entry.categories)) return fail(400, CLIP_REJECTED);
+
+  // 下書きは advent に触らない。印の行は本文から消すだけ (mf2 には残す)。
+  const read = readAdvent(entry);
+  if (!read.ok) return read.res;
+  entry = read.entry;
 
   const key = deps.newKey();
   const bodyKey = deps.newBodyKey();
@@ -144,6 +167,11 @@ export async function updateDraft(
   }
   if (isClip(entry.categories)) return fail(400, CLIP_REJECTED);
 
+  // 印の行は本文から消す。保存する mf2 には残す (q=source で diary に返すため)。
+  const read = readAdvent(entry);
+  if (!read.ok) return read.res;
+  entry = read.entry;
+
   const body = buildSbBody(entry.name, entry.content);
 
   if (status === "published") {
@@ -168,6 +196,7 @@ export async function updateDraft(
       mf2: JSON.stringify({ ...next, properties: stripPostStatus(nextProps) }),
       created,
       date: jstDate(created),
+      advent: read.advent,
     });
     // 検索と配信は後から作り直せる。公開済みなのに 500 を返すと、
     // diary が押し直して 404 (draft はもう無い) になるので握る。

@@ -64,6 +64,9 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
   const [mods, setMods] = useState<Mods | null>(null);
   // シーンが描き始めた。これが立ってから素の暦を隠し、シーンの DOM を見せる
   const [active, setActive] = useState(false);
+  // シーンを出さないと決まった。幅の広い画面では、決まるまで素の暦を見せない
+  // (SSR の暦が一瞬見えてからシーンに切り替わるのを避ける)
+  const [fallback, setFallback] = useState(false);
   const [opened, setOpened] = useState(false);
   // タッチ端末で 1 回目のタップで光を当てた日
   const [litDay, setLitDay] = useState<number | null>(null);
@@ -75,8 +78,10 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
     // effect は SSR では走らないが、build 時に消える条件で包んでおくと
     // Worker の bundle に vgpu が入らない
     if (import.meta.env.SSR) return;
-    if (!matchMedia("(min-width: 768px)").matches) return;
-    if (!("gpu" in navigator)) return;
+    if (!matchMedia("(min-width: 768px)").matches || !("gpu" in navigator)) {
+      setFallback(true);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -87,6 +92,7 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
         if (!cancelled) setMods({ init, start: startScene });
       } catch (e) {
         console.warn("WebGPU のシーンを読み込めない", e);
+        if (!cancelled) setFallback(true);
       }
     })();
     return () => {
@@ -123,6 +129,7 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
         const onFail = (reason: unknown) => {
           if (cancelled) return;
           console.warn("WebGPU のシーンが止まった", reason);
+          setFallback(true);
           setMods(null);
         };
         const scene = await mods.start(gpu, canvas, cells, title, onFail);
@@ -136,7 +143,10 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
         console.warn("WebGPU のシーンを出せない", e);
         gpu?.dispose();
         // 素の暦のままにする
-        if (!cancelled) setMods(null);
+        if (!cancelled) {
+          setFallback(true);
+          setMods(null);
+        }
       }
     })();
     return () => {
@@ -164,7 +174,16 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
 
   return (
     <>
-      <div hidden={active}>{children}</div>
+      {/* 幅の広い画面では、シーンを出すか決まるまで中身を隠して黒地だけ見せる。
+          JS が無い時は noscript の style で見せる */}
+      <div hidden={active} className="min-h-screen bg-ink">
+        <div className={fallback ? "" : "advent-wait md:invisible"}>
+          {children}
+        </div>
+        <noscript>
+          <style>{".advent-wait{visibility:visible!important}"}</style>
+        </noscript>
+      </div>
       {mods !== null && (
         <div
           className={`fixed inset-0 overflow-hidden text-paper ${active ? "visible" : "invisible"}`}

@@ -25,6 +25,13 @@ it("html 記事では上の帯と検索窓を出さない", () => {
   expect(html).toContain("<main>");
 });
 
+it("advent のページでは上の帯と検索窓を出さない", () => {
+  const html = render({ ok: true, view: "advent" });
+  expect(html).not.toContain('src="/mark.svg"');
+  expect(html).not.toContain("検索...");
+  expect(html).toContain("<main>");
+});
+
 it("それ以外のページでは今どおり", () => {
   const html = render({ ok: true });
   expect(html).toContain('src="/mark.svg"');

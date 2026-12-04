@@ -1,6 +1,13 @@
 import { drizzle } from "drizzle-orm/d1";
 import { and, eq, ne } from "drizzle-orm";
-import { articles, clips, objects, pageLinks, pages } from "@jigsaw/db";
+import {
+  advents,
+  articles,
+  clips,
+  objects,
+  pageLinks,
+  pages,
+} from "@jigsaw/db";
 import {
   newSbBodyKey,
   r2KeyOf,
@@ -25,6 +32,13 @@ import { handleDraftCreate, handleDraftUpdate } from "./draftStore";
 import { putMedia } from "@jigsaw/media";
 import { articleImage, motePosterFromEnv } from "./motePoster";
 import { uniqueTitle } from "./uniqueTitle";
+import {
+  AdventTagError,
+  adventStatements,
+  decideAdvent,
+  extractAdvent,
+  type AdventTag,
+} from "./advent";
 import { extractLinks } from "./links";
 import { chunk } from "./rows";
 import { purge } from "./purge";
@@ -212,6 +226,28 @@ async function handleMicropubCreate(
     );
   }
 
+  // clip は「記事にはしないが残す」枠。article と排他にする。
+  const clip = isClip(entry.categories);
+
+  // advent の印は article だけが持つ。clip の本文は触らない。
+  // 印の行は本文から消し、以後の R2・w-md・page_link・画像はその本文で作る。
+  // object に残す mf2 は payload のまま (q=source で diary の原文を返すため)。
+  // 書き間違えた印は R2 / D1 に触る前に 400。
+  let advent: AdventTag | null = null;
+  if (!clip) {
+    try {
+      const extracted = extractAdvent(entry.content);
+      entry = { ...entry, content: extracted.content };
+      advent = extracted.advent;
+    } catch (e) {
+      if (!(e instanceof AdventTagError)) throw e;
+      return Response.json(
+        { error: "invalid_request", error_description: e.message },
+        { status: 400 },
+      );
+    }
+  }
+
   const created = entry.published || new Date().toISOString();
   const db = drizzle(env.DB);
 
@@ -258,9 +294,6 @@ async function handleMicropubCreate(
     return Response.json({ error: "server_error" }, { status: 500 });
   }
 
-  // clip は「記事にはしないが残す」枠。article と排他にする。
-  const clip = isClip(entry.categories);
-
   // 被リンク索引。put.body は 1 行目が題の本文そのものなので、R2 に書いたのと
   // 同じテキストから引く。本文と索引を同じ batch で入れて、ずれを作らない。
   const linkRows = extractLinks(put.body).map((toTitle) => ({
@@ -301,7 +334,11 @@ async function handleMicropubCreate(
   const linkInserts = chunk(linkRows, 16).map((group) =>
     db.insert(pageLinks).values(group),
   );
-  await db.batch([insertKind, insertObject, ...linkInserts]);
+  // 新しい page なので前の印も今の行も無い。印があれば枠を取る。
+  const adventWrites = advent
+    ? adventStatements(db, page.id, advent, decideAdvent(advent, null, null))
+    : [];
+  await db.batch([insertKind, insertObject, ...linkInserts, ...adventWrites]);
 
   // 公開したので ActivityPub のフォロワーへ配送する。
   // 失敗しても投入自体は成功させる (配送は後から再実行できる)。
@@ -547,6 +584,56 @@ async function handleMicropubUpdate(
 
   const db = drizzle(env.DB);
 
+  // clip の kind は diary が正なので、update でも運ばれてきた値に合わせる。
+  // 所属 (clip か article か) は create 時のまま触らない。update で移せる
+  // ようにすると /a/:id や /c/:id の permalink が指す先が変わる。
+  // advent の印を読むかどうかもこれで決まるので、R2 に書く前に引く。
+  const [clipRow] = await db
+    .select({ id: clips.id })
+    .from(clips)
+    .where(eq(clips.pageID, target.pageID))
+    .limit(1);
+
+  // advent の印は article だけが持つ。印の行は本文から消し、以後の R2・
+  // w-md・page_link・画像はその本文で作る。object に残す mf2 は印を含んだまま。
+  // 書き間違えた印は R2 / D1 に触る前に 400。
+  let adventWrites: ReturnType<typeof adventStatements> = [];
+  if (!clipRow) {
+    let next: AdventTag | null;
+    try {
+      const extracted = extractAdvent(entry.content);
+      entry = { ...entry, content: extracted.content };
+      next = extracted.advent;
+    } catch (e) {
+      if (!(e instanceof AdventTagError)) throw e;
+      return Response.json(
+        { error: "invalid_request", error_description: e.message },
+        { status: 400 },
+      );
+    }
+    // 前回の印は保存済みの mf2 の本文から読む。読めない印は無かったことにする。
+    const baseContent = (props["content"] as unknown[] | undefined)?.[0];
+    let prev: AdventTag | null = null;
+    if (typeof baseContent === "string") {
+      try {
+        prev = extractAdvent(baseContent).advent;
+      } catch (e) {
+        if (!(e instanceof AdventTagError)) throw e;
+      }
+    }
+    const [current] = await db
+      .select({ year: advents.year, day: advents.day })
+      .from(advents)
+      .where(eq(advents.pageID, target.pageID))
+      .limit(1);
+    adventWrites = adventStatements(
+      db,
+      target.pageID,
+      next,
+      decideAdvent(next, prev, current ?? null),
+    );
+  }
+
   // 改題先の題が既に他の page に使われていないかを、R2 に書く前に確認する。
   // page.title は UNIQUE INDEX なので、ここで弾かずに UPDATE まで進むと
   // R2 の本文だけ新しい題で上書きされた後に SQLite が違反を投げ、
@@ -599,15 +686,6 @@ async function handleMicropubUpdate(
   }));
 
   const now = new Date().toISOString();
-
-  // clip の kind は diary が正なので、update でも運ばれてきた値に合わせる。
-  // 所属 (clip か article か) は create 時のまま触らない。update で移せる
-  // ようにすると /a/:id や /c/:id の permalink が指す先が変わる。
-  const [clipRow] = await db
-    .select({ id: clips.id })
-    .from(clips)
-    .where(eq(clips.pageID, target.pageID))
-    .limit(1);
 
   // updated を明示で渡しているので $onUpdate は発火しない (明示値が勝つ)。
   // mp-silent の update は「本文の作り直し」であって更新ではないので、元の値を
@@ -669,6 +747,7 @@ async function handleMicropubUpdate(
     clearLinks,
     ...updateClipKind,
     ...linkInserts,
+    ...adventWrites,
   ]);
 
   if (archive) await deleteMd(env, target.bodyKey);

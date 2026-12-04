@@ -9,6 +9,7 @@ import {
   type DraftDeps,
   type DraftPublishInput,
 } from "./draft";
+import { adventStatements } from "./advent";
 import { extractLinks } from "./links";
 import { buildMdPut } from "./mdBody";
 import type { UpdateAction } from "./mf2update";
@@ -16,7 +17,7 @@ import { chunk } from "./rows";
 import { objectIDOf, pageIDOf, type Batch, type DB } from "./zetStore";
 import type { Env } from "./index";
 
-// 下書きの公開: page + article + object (+ page_link) を入れ、draft 行を消す。
+// 下書きの公開: page + article + object (+ page_link, advent) を入れ、draft 行を消す。
 // 1 batch = 1 トランザクションなので、途中で落ちれば page も残らず draft も消えない。
 // page_link は micropub.ts と同じ理由で 16 行ずつに刻む。
 export function draftPublishStatements(
@@ -57,6 +58,14 @@ export function draftPublishStatements(
         .insert(pageLinks)
         .values(group.map((toTitle) => ({ fromPageID: pageID, toTitle }))),
     ),
+    // 公開した記事は必ず新しい page なので、印があれば常に枠を取りに行く。
+    ...(input.advent
+      ? adventStatements(db, pageID, input.advent, {
+          kind: "claim",
+          year: input.advent.year,
+          day: input.advent.day,
+        })
+      : []),
     db.delete(drafts).where(eq(drafts.id, input.draftID)),
   ];
 }

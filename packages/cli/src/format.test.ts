@@ -15,6 +15,7 @@ const SELECT_OUTPUT = [
       {
         id: 6216,
         title: "祝 冬HIF編 開幕",
+        in_advent: 0,
         in_article: 1,
         in_clip: 0,
         in_excluded: 0,
@@ -23,6 +24,7 @@ const SELECT_OUTPUT = [
       {
         id: 6217,
         title: "20260522",
+        in_advent: 0,
         in_article: 0,
         in_clip: 0,
         in_excluded: 0,
@@ -52,12 +54,19 @@ const DELETE_OUTPUT = [
   },
 ];
 
-const NO_CHANGES = { article: 0, clip: 0, excluded_page: 0, druck: 0 } as const;
+const NO_CHANGES = {
+  advent: 0,
+  article: 0,
+  clip: 0,
+  excluded_page: 0,
+  druck: 0,
+} as const;
 
 function row(
   id: number,
   title: string,
   presence: {
+    in_advent?: number;
     in_article?: number;
     in_clip?: number;
     in_excluded?: number;
@@ -67,6 +76,7 @@ function row(
   return {
     id,
     title,
+    in_advent: 0,
     in_article: 0,
     in_clip: 0,
     in_excluded: 0,
@@ -145,7 +155,9 @@ describe("hasRegistrations", () => {
 
   it("在籍列が欠けていれば例外 (無言で「未登録」と報告しない)", () => {
     expect(() =>
-      hasRegistrations([{ id: 6216, title: "x", in_article: 0, in_clip: 0 }]),
+      hasRegistrations([
+        { id: 6216, title: "x", in_advent: 0, in_article: 0, in_clip: 0 },
+      ]),
     ).toThrow(/in_excluded.*"in_clip":0/);
   });
 });
@@ -242,7 +254,7 @@ describe("formatResult", () => {
   it("在籍列が欠けていれば例外", () => {
     expect(() =>
       formatResult([6216], [{ id: 6216, title: "x" }], NO_CHANGES),
-    ).toThrow(/in_article.*"title":"x"/);
+    ).toThrow(/in_advent.*"title":"x"/);
   });
 });
 
@@ -269,6 +281,7 @@ describe("mdKeysOf", () => {
     id: 1,
     title: "題",
     bodyKey: "sb-1",
+    in_advent: 0,
     in_article: 0,
     in_clip: 0,
     in_excluded: 0,

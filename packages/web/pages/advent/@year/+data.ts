@@ -25,7 +25,7 @@ const data = async (c: Context) => {
   if (year < 2000 || year > 2099) throw render(404);
 
   const db = getDB(c.env.DB);
-  const [cal] = await db
+  const [found] = await db
     .select({
       year: adventCalendars.year,
       startDay: adventCalendars.startDay,
@@ -34,15 +34,19 @@ const data = async (c: Context) => {
     .from(adventCalendars)
     .where(eq(adventCalendars.year, year))
     .limit(1);
-  if (cal === undefined) throw render(404);
+  // まだ印が 1 本も無い年は、12 月 1〜25 日の空の箱を出す (404 にしない)。
+  const cal = found ?? { year, startDay: 1, endDay: 25 };
 
-  const rows = await db
-    .select({ day: advents.day, title: pages.title })
-    .from(advents)
-    .innerJoin(pages, eq(pages.id, advents.pageID))
-    // article でない page (clip・zet など) に付いた行は出さない
-    .innerJoin(articles, eq(articles.pageID, advents.pageID))
-    .where(eq(advents.year, year));
+  const rows =
+    found === undefined
+      ? []
+      : await db
+          .select({ day: advents.day, title: pages.title })
+          .from(advents)
+          .innerJoin(pages, eq(pages.id, advents.pageID))
+          // article でない page (clip・zet など) に付いた行は出さない
+          .innerJoin(articles, eq(articles.pageID, advents.pageID))
+          .where(eq(advents.year, year));
 
   // today の判定は JST の暦日。edge に 5 分載るので、日付が変わってから
   // 最大 5 分は前の日のまま出る。

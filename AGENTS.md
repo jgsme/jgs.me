@@ -228,6 +228,10 @@ publication record は `at://did:web:ds.jgs.me/site.standard.publication/3mz7iuy
 - 枠の先着は後勝ち。**新しく適用された印だけ**が枠を奪う (create・draft の公開・update で印が変わった時)。奪うと前の記事の `advent` 行を消して入れ替える (前の記事は残る)。印が変わらない update は取り返さない。判定は今の `advent` 行と、保存済み mf2 の印 (`prev`) との比較。update で印が消えたら行を消す
 - `pnpm undo` は `advent` の行も消す (`advent_calendar` は触らない。`packages/cli/src/sql.ts`)
 
+#### トップの乗っ取り
+
+`utils/advent.ts` の `ADVENT_TOP_JACK` の期間 (JST、両端を含む。今は 2026-12-01〜2027-01-07 の決め打ち) は、`/` の 1 ページ目が上に暦 (`AdventScene` / `AdventGrid` を `embedded` で埋め込む)、下にタイムラインになる。タイムラインから article (と最新 article の固定) を抜き、何日分出すかはいつも通りに決める (`/?p=2` 以降はいつも通り)。赤帯と検索窓は出さない (`view: "advent-top"` を `isAdventData` が拾う)。期間中は `/` の edge cache を 300 秒にする (`+server.ts`)。WebGPU の canvas は画面に固定のままで、タイムラインが不透明な地で上に重なって覆い、暦の区画が画面から外れたら描画を止める (`Scene.pause`)。期間を変える・来年もやるなら `ADVENT_TOP_JACK` を書き換える。
+
 #### ハマりどころ
 
 - vgpu の `.wgsl` import は `packages/web/vite.config.ts` の `wgslVitePlugin()` (`@vgpu/wgsl/loader-vite`) と `packages/web/wgsl-env.d.ts` が要る。外すと build / typecheck が落ちる

@@ -3,6 +3,8 @@ import { useData } from "vike-react/useData";
 import type data from "./+data";
 import { formatDay } from "./timeline";
 import { TimelineArticle } from "./TimelineArticle";
+import { AdventGrid } from "@/pages/advent/@year/components/AdventGrid";
+import { AdventScene } from "@/pages/advent/@year/components/AdventScene";
 import {
   TimelineDay,
   contentColumnClass,
@@ -18,8 +20,9 @@ const Page = () => {
   const d = useData<Awaited<ReturnType<typeof data>>>();
   const { page, withYear, pinned, pinnedLabel, days, hasNext, hasPrev } =
     d.payload;
+  const advent = d.advent;
 
-  return (
+  const timeline = (
     <main className="px-4 pb-48">
       <div className="mx-auto sm:w-fit sm:max-w-full">
         {hasPrev && (
@@ -86,6 +89,30 @@ const Page = () => {
         </nav>
       </div>
     </main>
+  );
+
+  if (advent === null) return timeline;
+
+  // 乗っ取り中: 1 画面目に暦、その下にタイムライン。WebGPU の canvas は画面に
+  // 固定なので、タイムラインは不透明な地で上に重ねて、スクロールで暦を覆う
+  return (
+    <>
+      <AdventScene
+        key={advent.year}
+        year={advent.year}
+        lead={advent.lead}
+        days={advent.days}
+        embedded
+      >
+        <AdventGrid
+          year={advent.year}
+          lead={advent.lead}
+          days={advent.days}
+          embedded
+        />
+      </AdventScene>
+      <div className="relative z-10 bg-bg pt-12">{timeline}</div>
+    </>
   );
 };
 

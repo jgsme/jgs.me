@@ -3,6 +3,8 @@ import { Hono } from "hono";
 import vike from "@vikejs/hono";
 import type { Bindings } from "./server/types";
 import { createCacheMiddleware } from "./server/cache";
+import { isAdventTopJack } from "./utils/advent";
+import { jstDate } from "@jigsaw/db/article-date";
 import { redirects } from "./server/routes/redirects";
 import { rss } from "./server/routes/rss";
 import { robots } from "./server/routes/robots";
@@ -17,7 +19,14 @@ import { draftHeadersMiddleware } from "./pages/draft/@key/draftHeaders";
 
 const app = new Hono<{ Bindings: Bindings }>();
 
-app.use("/", createCacheMiddleware(86400));
+// アドベントカレンダーの乗っ取り中は、記事を出した日の箱と today の枠が変わるので
+// /advent/* と同じ 5 分に縮める (記事の公開では / を purge しない)
+app.use(
+  "/",
+  createCacheMiddleware(() =>
+    isAdventTopJack(jstDate(new Date().toISOString()) ?? "") ? 300 : 86400,
+  ),
+);
 app.use("/pages/*", createCacheMiddleware(86400));
 app.use("/a/*", createCacheMiddleware(604800));
 app.use("/p/*", createCacheMiddleware(604800));

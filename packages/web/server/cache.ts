@@ -8,7 +8,8 @@ declare global {
   }
 }
 
-export const createCacheMiddleware = (maxAge: number) => {
+// maxAge は秒。関数なら応答を焼くたびに呼ぶ (時期で TTL を変える時)
+export const createCacheMiddleware = (maxAge: number | (() => number)) => {
   return async (c: Context<{ Bindings: Bindings }>, next: Next) => {
     const url = new URL(c.req.url);
     if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
@@ -42,7 +43,8 @@ export const createCacheMiddleware = (maxAge: number) => {
     // 直った後も s-maxage が切れるまでそのページが死ぬ
     if (!c.res.ok) return;
 
-    c.header("Cache-Control", `s-maxage=${maxAge}`);
+    const ttl = typeof maxAge === "function" ? maxAge() : maxAge;
+    c.header("Cache-Control", `s-maxage=${ttl}`);
     c.executionCtx.waitUntil(cache.put(cacheKey, c.res.clone()));
   };
 };

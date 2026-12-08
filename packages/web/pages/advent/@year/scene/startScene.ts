@@ -33,6 +33,8 @@ export type SceneCell = {
 export type Scene = {
   // on: 飛び散って箱の奥へ。off: 逆再生で画面の前へ戻す
   scatter(on: boolean): void;
+  // 画面の外に出ている間は描かない (トップに埋め込んだ時、スクロールで外れた分)
+  pause(on: boolean): void;
   dispose(): void;
 };
 
@@ -373,7 +375,7 @@ const FIX_CHANNEL: [number, number, number][] = [
 
 /**
  * cells: 各マスの要素・番号・状態。箱は el の上半分の真ん中に置く (最大 31)。
- * title: 金属の文字の行 (["ADVENT", "CALENDAR", "<年>"])。
+ * title: 金属の文字の行 (["COUNTDOWN", "CALENDAR", "<年>"])。
  */
 export const startScene = async (
   gpu: Gpu,
@@ -591,9 +593,10 @@ export const startScene = async (
   // dispose (gpu.dispose) でも device は lost になるが、そのときは disposed が立っている
   void gpu.lost.then(fail);
 
+  let paused = false;
   const loop = frameLoop(gpu, (f) => {
-    // タブが裏に回っている間は何も描かない
-    if (document.hidden) return;
+    // タブが裏に回っている間と、画面の外に出ている間は何も描かない
+    if (document.hidden || paused) return;
     try {
       drawFrame(f);
     } catch (e) {
@@ -821,6 +824,9 @@ export const startScene = async (
   return {
     scatter: (on) => {
       animWant = on ? 1 : 0;
+    },
+    pause: (on) => {
+      paused = on;
     },
     dispose: () => {
       if (disposed) return;

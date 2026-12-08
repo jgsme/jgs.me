@@ -1,6 +1,6 @@
 import { pagePath } from "@jigsaw/db/page-path";
 
-// アドベントカレンダーの 1 マス。day は期間の中の何日目 (1 始まり) で、
+// カウントダウンカレンダーの 1 マス。day は期間の中の何日目 (1 始まり) で、
 // date は 12 月 (startDay + day - 1) 日。
 export type AdventDay = {
   day: number;

@@ -4,7 +4,13 @@ import type { AdventDay } from "../adventDays";
 // 月曜始まり。leadBlanks と揃える。
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
-type Props = { year: number; lead: number; days: AdventDay[] };
+// embedded: トップに埋め込む (トップの main と重ならないよう section にする)
+type Props = {
+  year: number;
+  lead: number;
+  days: AdventDay[];
+  embedded?: boolean;
+};
 
 // 12 月の何日か。マスに大きく出す数字。
 const dateOfMonth = (date: string) => Number(date.slice(8, 10));
@@ -54,33 +60,36 @@ const DayCell = ({ d }: { d: AdventDay }) => {
 };
 
 // WebGPU の無い端末・JS の無い環境でも読める素の暦。黒地に白い文字。
-export const AdventGrid = ({ year, lead, days }: Props) => (
-  <main className="min-h-screen bg-ink text-paper px-4 py-8">
-    <h1 className="max-w-content mx-auto mb-8 text-4xl md:text-6xl font-bold">
-      ADVENT CALENDAR {year}
-    </h1>
-    {/* relative: マスの sr-only (absolute) の基準をこの scroller にする。
+export const AdventGrid = ({ year, lead, days, embedded = false }: Props) => {
+  const Main = embedded ? "section" : "main";
+  return (
+    <Main className="min-h-screen bg-ink text-paper px-4 py-8">
+      <h1 className="max-w-content mx-auto mb-8 text-4xl md:text-6xl font-bold">
+        COUNTDOWN CALENDAR {year}
+      </h1>
+      {/* relative: マスの sr-only (absolute) の基準をこの scroller にする。
         無いと基準がページになり、右端の sr-only がページごと横に広げる */}
-    <div className="relative overflow-x-auto">
-      <div className="max-w-content min-w-192 mx-auto">
-        <div aria-hidden="true" className="grid grid-cols-7 gap-1 mb-1">
-          {WEEKDAYS.map((w) => (
-            <div key={w} className="p-2 text-xs font-bold text-paper/60">
-              {w}
-            </div>
-          ))}
+      <div className="relative overflow-x-auto">
+        <div className="max-w-content min-w-192 mx-auto">
+          <div aria-hidden="true" className="grid grid-cols-7 gap-1 mb-1">
+            {WEEKDAYS.map((w) => (
+              <div key={w} className="p-2 text-xs font-bold text-paper/60">
+                {w}
+              </div>
+            ))}
+          </div>
+          <ol className="grid grid-cols-7 gap-1">
+            {Array.from({ length: lead }, (_, i) => (
+              <li key={`blank-${i}`} aria-hidden="true" />
+            ))}
+            {days.map((d) => (
+              <li key={d.day} className="min-h-24">
+                <DayCell d={d} />
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol className="grid grid-cols-7 gap-1">
-          {Array.from({ length: lead }, (_, i) => (
-            <li key={`blank-${i}`} aria-hidden="true" />
-          ))}
-          {days.map((d) => (
-            <li key={d.day} className="min-h-24">
-              <DayCell d={d} />
-            </li>
-          ))}
-        </ol>
       </div>
-    </div>
-  </main>
-);
+    </Main>
+  );
+};

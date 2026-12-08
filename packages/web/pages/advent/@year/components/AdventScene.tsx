@@ -13,11 +13,16 @@ const STAGE_TOP = 40;
 const STAGE_RESERVE = 70;
 // 12 月 DD 日の DD (YYYY-12-DD)
 const DAY_OF_MONTH = { from: 8, to: 10 };
+// 押されなくても、シーンが描き始めてからこの時間で題を箱の奥へ回す (ms)
+const AUTO_OPEN_MS = 4000;
 
 type Props = React.PropsWithChildren<{
   year: number;
   lead: number;
   days: AdventDay[];
+  // トップに埋め込む。画面全体ではなく 1 画面ぶんの区画に収め、下に続く中身を覆わない。
+  // canvas は画面に固定のままで、下の中身が不透明な地で上に重なって隠す
+  embedded?: boolean;
 }>;
 
 type Mods = { init: typeof init; start: typeof startScene };
@@ -59,7 +64,13 @@ const Box = () => <span className="block w-full aspect-square" />;
 // 幅 768px 以上で WebGPU が使えるときだけシーンを出して素の暦を隠す。
 // それ以外は何もしない (素の暦のまま)。vgpu とシーンは dynamic import で読むので、
 // SSR と幅の狭い端末は読み込まない。
-export const AdventScene = ({ year, lead, days, children }: Props) => {
+export const AdventScene = ({
+  year,
+  lead,
+  days,
+  embedded = false,
+  children,
+}: Props) => {
   // vgpu とシーンを読めた (幅と navigator.gpu の条件を満たした)
   const [mods, setMods] = useState<Mods | null>(null);
   // シーンが描き始めた。これが立ってから素の暦を隠し、シーンの DOM を見せる
@@ -73,6 +84,7 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // effect は SSR では走らないが、build 時に消える条件で包んでおくと
@@ -123,7 +135,7 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
           gpu.dispose();
           return;
         }
-        const title = ["ADVENT", "CALENDAR", String(year)];
+        const title = ["COUNTDOWN", "CALENDAR", String(year)];
         // 描き始めた後で device を失った・frame が投げたら、シーンを畳んで素の暦に戻す。
         // setMods(null) でこの effect の cleanup が走り、dispose と setActive(false) をする
         const onFail = (reason: unknown) => {
@@ -157,10 +169,32 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
     };
   }, [mods, days, year]);
 
+  // 埋め込んだ時、区画が画面から外れている間は描かない
+  useEffect(() => {
+    if (!embedded || !active) return;
+    const stage = stageRef.current;
+    if (stage === null || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      sceneRef.current?.pause(!entry.isIntersecting);
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [embedded, active]);
+
   const open = () => {
     sceneRef.current?.scatter(true);
     setOpened(true);
   };
+
+  // 押されないまま AUTO_OPEN_MS 経ったら、押した時と同じく題を後ろへ回す
+  useEffect(() => {
+    if (!active || opened) return;
+    const timer = setTimeout(() => {
+      sceneRef.current?.scatter(true);
+      setOpened(true);
+    }, AUTO_OPEN_MS);
+    return () => clearTimeout(timer);
+  }, [active, opened]);
 
   // タッチ端末: 1 回目のタップで光を当てる、2 回目でリンクへ
   const onTap = (e: React.MouseEvent, day: number) => {
@@ -171,9 +205,12 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
   };
 
   const rows = Math.ceil((lead + days.length) / COLUMNS);
+  // 埋め込んだ時は区画の中に収める (ページのスクロールで一緒に流れる)
+  const stageClass = embedded ? "absolute inset-0" : "fixed inset-0";
+  const Main = embedded ? "section" : "main";
 
   return (
-    <>
+    <div className={embedded ? "relative min-h-screen" : undefined}>
       {/* 幅の広い画面では、シーンを出すか決まるまで中身を隠して黒地だけ見せる。
           JS が無い時は noscript の style で見せる */}
       <div hidden={active} className="min-h-screen bg-ink">
@@ -186,7 +223,8 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
       </div>
       {mods !== null && (
         <div
-          className={`fixed inset-0 overflow-hidden text-paper ${active ? "visible" : "invisible"}`}
+          ref={stageRef}
+          className={`${stageClass} overflow-hidden text-paper ${active ? "visible" : "invisible"}`}
           style={{
             background: "rgb(5, 0, 0)",
             fontFamily:
@@ -199,7 +237,7 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
             aria-hidden="true"
             className="fixed inset-0 block w-screen h-screen pointer-events-none"
           />
-          <h1 className="sr-only">ADVENT CALENDAR {year}</h1>
+          <h1 className="sr-only">COUNTDOWN CALENDAR {year}</h1>
           {/* 文字が前に出ているあいだは、画面全体がこのボタン。押すと文字が飛び散って
               箱の奥へ回り、箱を触れるようになる */}
           {!opened && (
@@ -207,12 +245,12 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
               type="button"
               aria-label="カレンダーを開く"
               onClick={open}
-              className="fixed inset-0 z-40 cursor-pointer bg-transparent text-transparent"
+              className={`${stageClass} z-40 cursor-pointer bg-transparent text-transparent`}
             >
               開く
             </button>
           )}
-          <main
+          <Main
             className="relative z-10 h-full grid place-items-center"
             style={{ paddingTop: STAGE_TOP }}
           >
@@ -275,9 +313,9 @@ export const AdventScene = ({ year, lead, days, children }: Props) => {
                 );
               })}
             </div>
-          </main>
+          </Main>
         </div>
       )}
-    </>
+    </div>
   );
 };

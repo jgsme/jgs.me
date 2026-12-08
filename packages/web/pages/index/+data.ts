@@ -43,7 +43,7 @@ type Advent = Awaited<ReturnType<typeof loadAdvent>>;
 
 type Data = {
   ok: true;
-  // advent-top: 1 画面目をアドベントカレンダーに乗っ取っている (Layout が帯と検索窓を外す)
+  // advent-top: 1 画面目をカウントダウンカレンダーに乗っ取っている (Layout が帯と検索窓を外す)
   view: "timeline" | "advent-top";
   payload: Payload;
   advent: Advent | null;

@@ -133,7 +133,7 @@ export const AdventScene = ({
           gpu.dispose();
           return;
         }
-        const title = ["ADVENT", "CALENDAR", String(year)];
+        const title = ["COUNTDOWN", "CALENDAR", String(year)];
         // 描き始めた後で device を失った・frame が投げたら、シーンを畳んで素の暦に戻す。
         // setMods(null) でこの effect の cleanup が走り、dispose と setActive(false) をする
         const onFail = (reason: unknown) => {
@@ -225,7 +225,7 @@ export const AdventScene = ({
             aria-hidden="true"
             className="fixed inset-0 block w-screen h-screen pointer-events-none"
           />
-          <h1 className="sr-only">ADVENT CALENDAR {year}</h1>
+          <h1 className="sr-only">COUNTDOWN CALENDAR {year}</h1>
           {/* 文字が前に出ているあいだは、画面全体がこのボタン。押すと文字が飛び散って
               箱の奥へ回り、箱を触れるようになる */}
           {!opened && (

@@ -118,7 +118,7 @@ npx wrangler d1 migrations apply w --remote  # 適用
 7. `pages/on-this-day/@mmdd/` — 周年日記（`/on-this-day/@mmdd`）。`article.date` の月日が一致する記事を年ごとにグルーピングする。
 8. `pages/drucks/` — druck 一覧（`/drucks`、`druck.date` 降順、`?p=N`）。入口はトップの druck 枠（最近 6 件）の「もっと見る」だけ。共有 URL は `/d/{druck.id}`（`/pages/{title}` へリダイレクト）。Bluesky / Threads の投稿文は題を先頭に置く (本文の頭が HTML のヘッダの飾りの文字になりがちなため。`leadTitle`)。
 9. `pages/draft/@key/` — 公開前の article（`/drafts/<鍵>`）。page を引かず `draft` 表だけを読む。edge cache に載せず（`createCacheMiddleware` を通さない）、`Cache-Control: no-store` / `X-Robots-Tag: noindex` / `Referrer-Policy: no-referrer` を返す。このヘッダは `+data`（`applyDraftHeaders`）と `draftHeaders.ts` の `draftHeadersMiddleware`（`+server.ts` が `/drafts/*` に mount する）の 2 箇所で積む。`+data` が `render(404)` を投げると vike は新しい pageContext でエラーページを描き、`+data` で積んだ分が落ちるため、404 にも middleware で付ける。`<title>` と `og:title` は固定の `下書き - I am Electrical machine`（`+title.ts`。vike-react は `title` から `og:title` も出すので題を入れない）で、description・OG 画像・OG の題と抜粋は出さない。gtag は `pages/+Head.tsx` が `isDraftPath` で外す（鍵入りの URL を Google に渡さない）。`+Head` は最初の document にしか描かれないので、draft への出入りは `+onPageTransitionStart`（`hardNavigateIfDraftTransition`）でページを丸ごと読み込み、普通のページから始めたセッションに gtag が残らないようにする。詳細は「draft (公開前の確認)」。
-10. `pages/advent/@year/` — 一人アドベントカレンダー（`/advent/<年>`）。その年の `advent_calendar` の期間の日数分 (1〜31) の箱を出す。出た日 (`advent` 行があり、その page が `article` にある日。article でない page の行は出さない) は記事へのリンク、`today` は JST の今日でまだ記事が無い日、それ以外 (出し忘れた過去も) は `future` でリンク無し。期間の外の日の `advent` 行は出さない。`advent_calendar` に行が無い年は 12 月 1〜25 日の空の箱を出す。年が 2000〜2099 の外は 404 (D1 を引く前に弾く)。`+server.ts` が `/advent/*` を `s-maxage=300` で edge に載せる。ingest は purge しないので、新しい記事・日付替わりの反映は最大 5 分遅れる。`pages/Layout.tsx` は `isAdventData` (`utils/advent.ts`) なら children だけ描く (赤帯・検索窓なし。HTML article と同じ)。
+10. `pages/advent/@year/` — 一人カウントダウンカレンダー（`/advent/<年>`）。その年の `advent_calendar` の期間の日数分 (1〜31) の箱を出す。出た日 (`advent` 行があり、その page が `article` にある日。article でない page の行は出さない) は記事へのリンク、`today` は JST の今日でまだ記事が無い日、それ以外 (出し忘れた過去も) は `future` でリンク無し。期間の外の日の `advent` 行は出さない。`advent_calendar` に行が無い年は 12 月 1〜25 日の空の箱を出す。年が 2000〜2099 の外は 404 (D1 を引く前に弾く)。`+server.ts` が `/advent/*` を `s-maxage=300` で edge に載せる。ingest は purge しないので、新しい記事・日付替わりの反映は最大 5 分遅れる。`pages/Layout.tsx` は `isAdventData` (`utils/advent.ts`) なら children だけ描く (赤帯・検索窓なし。HTML article と同じ)。
     表示は 2 段。SSR は常に素のグリッド (`AdventGrid`、月曜始まり 7 列) を出す。クライアントで画面幅 768px 以上・`navigator.gpu` あり・vgpu の `init()` 成功の全部が揃った時だけ、`AdventScene` が WebGPU のシーン (ネオン・ガラスの箱・金属のタイトル、`scene/`) をその上に重ねてグリッドを隠す。vgpu は `import("vgpu")` と `import("../scene/startScene")` の dynamic import で、条件を満たすまで読まず、Worker の bundle に入らない。`+Page.tsx` は `AdventScene` を `key={year}` で描く (vike はクライアント遷移で key 無しに描き直すので、無いと別の年に開いた状態と光を当てた日が残る)。色・寸法はシェーダーと JS の計算値に置き、class には出さない。
 
 zet 本文も R2 の `.sb`。画像は取り込み時に PDS の blob を w-media に写し、Image Transformations 用に r2.jgs.me の URL に差し替える。写せなかった blob だけ getBlob URL に `#.png` を付けて画像として読み込み、`pnpm zet-rehost` で後から拾う。
@@ -216,7 +216,7 @@ publication record は `at://did:web:ds.jgs.me/site.standard.publication/3mz7iuy
 2. jgs.me を merge して deploy
 3. そのあとで diary 側を出す
 
-### advent calendar (一人アドベントカレンダー)
+### advent calendar (一人カウントダウンカレンダー)
 
 記事の本文に 1 行 `[adv:YYYY:SS-EE:NN]` を書いて Micropub で出すと、その記事が YYYY 年 12 月 SS〜EE 日のカレンダーの NN 日目の箱 (12 月 SS+NN-1 日) に入り、`/advent/<年>` に出る。diary は変えず、印は手で書く。実装は `packages/ingest/src/advent.ts` (`extractAdvent` / `decideAdvent` / `adventStatements`)。
 

@@ -65,7 +65,7 @@ export const AdventGrid = ({ year, lead, days, embedded = false }: Props) => {
   return (
     <Main className="min-h-screen bg-ink text-paper px-4 py-8">
       <h1 className="max-w-content mx-auto mb-8 text-4xl md:text-6xl font-bold">
-        ADVENT CALENDAR {year}
+        COUNTDOWN CALENDAR {year}
       </h1>
       {/* relative: マスの sr-only (absolute) の基準をこの scroller にする。
         無いと基準がページになり、右端の sr-only がページごと横に広げる */}

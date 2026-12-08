@@ -10,7 +10,7 @@ export const Layout = ({ children }: React.PropsWithChildren) => {
   const { urlPathname, data } = usePageContext();
   // HTML article は赤帯を E4 のヘッダとして自分で描き、検索窓は下の帯に回す。
   if (isHtmlArticleData(data)) return <>{children}</>;
-  // アドベントカレンダーは黒地の全面のページで、帯と検索窓を載せない。
+  // カウントダウンカレンダーは黒地の全面のページで、帯と検索窓を載せない。
   if (isAdventData(data)) return <>{children}</>;
 
   // 周年日記への導線はトップだけに出す。検索窓と 1 行に並べるので、

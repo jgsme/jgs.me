@@ -30,7 +30,7 @@ const data = async (c: Context) => {
 
   const advent = await loadAdvent(getDB(c.env.DB), year);
 
-  config({ title: `ADVENT CALENDAR ${year} - I am Electrical machine` });
+  config({ title: `COUNTDOWN CALENDAR ${year} - I am Electrical machine` });
 
   return {
     ok: true as const,

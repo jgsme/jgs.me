@@ -375,7 +375,7 @@ const FIX_CHANNEL: [number, number, number][] = [
 
 /**
  * cells: 各マスの要素・番号・状態。箱は el の上半分の真ん中に置く (最大 31)。
- * title: 金属の文字の行 (["ADVENT", "CALENDAR", "<年>"])。
+ * title: 金属の文字の行 (["COUNTDOWN", "CALENDAR", "<年>"])。
  */
 export const startScene = async (
   gpu: Gpu,

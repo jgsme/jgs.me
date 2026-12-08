@@ -13,6 +13,8 @@ const STAGE_TOP = 40;
 const STAGE_RESERVE = 70;
 // 12 月 DD 日の DD (YYYY-12-DD)
 const DAY_OF_MONTH = { from: 8, to: 10 };
+// 押されなくても、シーンが描き始めてからこの時間で題を箱の奥へ回す (ms)
+const AUTO_OPEN_MS = 4000;
 
 type Props = React.PropsWithChildren<{
   year: number;
@@ -183,6 +185,16 @@ export const AdventScene = ({
     sceneRef.current?.scatter(true);
     setOpened(true);
   };
+
+  // 押されないまま AUTO_OPEN_MS 経ったら、押した時と同じく題を後ろへ回す
+  useEffect(() => {
+    if (!active || opened) return;
+    const timer = setTimeout(() => {
+      sceneRef.current?.scatter(true);
+      setOpened(true);
+    }, AUTO_OPEN_MS);
+    return () => clearTimeout(timer);
+  }, [active, opened]);
 
   // タッチ端末: 1 回目のタップで光を当てる、2 回目でリンクへ
   const onTap = (e: React.MouseEvent, day: number) => {

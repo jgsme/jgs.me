@@ -230,7 +230,7 @@ publication record は `at://did:web:ds.jgs.me/site.standard.publication/3mz7iuy
 
 #### トップの乗っ取り
 
-`/` の 1 ページ目は、上に `ADVENT_TOP_YEAR` (`utils/advent.ts`、今は 2026) の暦 (`AdventScene` / `AdventGrid` を `embedded` で埋め込む)、下にタイムラインになる。期間の判定は無く、外すまで続く。タイムラインから article (と最新 article の固定) を抜き、何日分出すかはいつも通りに決める (`/?p=2` 以降はいつも通り)。赤帯と検索窓は出さない (`view: "advent-top"` を `isAdventData` が拾う)。`/` の edge cache は 300 秒 (`+server.ts`)。WebGPU の canvas は画面に固定のままで、タイムラインが不透明な地で上に重なって覆い、暦の区画が画面から外れたら描画を止める (`Scene.pause`)。外すときはトップの `+data` / `+Page` を戻し、`/` の cache を 86400 に戻す。
+`/` の 1 ページ目は、上に `ADVENT_TOP_YEAR` (`utils/advent.ts`、今は 2026) の暦 (`AdventScene` / `AdventGrid` を `embedded` で埋め込む)、下にタイムラインになる。期間の判定は無く、外すまで続く。タイムラインから article (と最新 article の固定) を抜き、何日分出すかはいつも通りに決める (`/?p=2` 以降はいつも通り)。赤帯と検索窓は出さない (`view: "advent-top"` を `isAdventData` が拾う)。`/` の edge cache は 300 秒 (`+server.ts`)。WebGPU の canvas は画面に固定のままで、タイムラインが不透明な地で上に重なって覆い、暦の区画が画面から外れたら描画を止める (`Scene.pause`)。外すときはトップの `+data` / `+Page` を戻し、`/` の cache を 86400 に戻す。 前に出ている題は、押すか、シーンが描き始めてから 4 秒 (`AUTO_OPEN_MS`) で箱の奥へ回る (`/advent/<年>` も同じ)。
 
 #### ハマりどころ
 

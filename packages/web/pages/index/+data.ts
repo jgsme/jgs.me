@@ -16,8 +16,7 @@ import {
   fetchLatestArticle,
 } from "./timelineQuery";
 import { parsePage, toPageEntry, toZetEntry } from "./toEntries";
-import { jstDate } from "@jigsaw/db/article-date";
-import { ADVENT_TOP_JACK, isAdventTopJack } from "@/utils/advent";
+import { ADVENT_TOP_YEAR } from "@/utils/advent";
 import { loadAdvent } from "@/pages/advent/@year/loadAdvent";
 
 type Context = PageContextServer & {
@@ -56,8 +55,7 @@ const data = async (c: Context): Promise<Data> => {
   const hasPrev = page > 1;
   // 乗っ取り中の 1 ページ目は article を出さない (article は暦の箱から辿る)。
   // 何日分出すかはいつも通りに決めるので、?p=2 は日付の切れ目なく続く
-  const jack =
-    page === 1 && isAdventTopJack(jstDate(new Date().toISOString()) ?? "");
+  const jack = page === 1;
 
   const { days: window, hasNext } = await fetchDayWindow(db, page);
   if (window.length === 0) {
@@ -82,7 +80,7 @@ const data = async (c: Context): Promise<Data> => {
   const [rows, latest, advent] = await Promise.all([
     fetchEntriesInRange(db, oldest, newest),
     page === 1 && !jack ? fetchLatestArticle(db) : Promise.resolve(null),
-    jack ? loadAdvent(db, ADVENT_TOP_JACK.year) : Promise.resolve(null),
+    jack ? loadAdvent(db, ADVENT_TOP_YEAR) : Promise.resolve(null),
   ]);
 
   // 抜粋は画像の無い zet と題の無い zet にだけ、読む時に本文から作る (/zets と同じ)。

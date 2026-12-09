@@ -29,11 +29,14 @@ export const Twinkles = ({ subject }: { subject: string }) => {
   }, [subject]);
 
   return (
-    <div
-      key={subject}
-      className="star-widget"
-      data-subject={subject}
-      data-theme="light"
-    />
+    <div className="mt-8">
+      <p className="text-fg-subtle text-sm mb-1">面白かったら星押してってネ</p>
+      <div
+        key={subject}
+        className="star-widget"
+        data-subject={subject}
+        data-theme="light"
+      />
+    </div>
   );
 };

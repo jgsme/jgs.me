@@ -17,6 +17,7 @@ import { WarpButton } from "../../components/WarpButton";
 import { pagePath } from "@jigsaw/db/page-path";
 import { pdslsUrl } from "@jigsaw/db/zet";
 import { HtmlArticle } from "./components/html/HtmlArticle";
+import { Twinkles } from "./components/Twinkles";
 
 // 反応は SSR に載せない。記事ページは s-maxage=86400 でエッジに載るため、
 // 含めるとキャッシュが切れるまで反応が増えない。島として切り出してクライアントで
@@ -173,6 +174,8 @@ const Page = () => {
         {titleBelow && header}
       </article>
 
+      {/* twinkle (star.jgs.me)。h-entry の外。HTML article には置かない (CSP の frame-src 'none')。 */}
+      <Twinkles subject={canonical} />
       <ReactionsIsland pageId={d.pageId} />
       {/* 被リンクは clip のページだけ (+data.ts)。h-entry の外に置く。中に
           入れると mf2 パーサが記事のプロパティとして読む。 */}

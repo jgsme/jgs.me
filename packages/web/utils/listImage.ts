@@ -6,9 +6,9 @@ type Sources = {
   sizes?: string;
 };
 
-// 変換が効くのは R2 に取り込んだ画像だけ。Gyazo や外部の URL は thumbURL が
-// 素通し (Gyazo は /thumb/<size> に差し替えるだけ) なので、候補を並べても
-// 同じ URL が並ぶことになる。そういう URL では srcSet も sizes も付けない。
+// 変換が効くのは R2 に取り込んだ画像だけ。外部の URL は thumbURL が
+// 素通しするので、候補を並べても同じ URL が並ぶことになる。
+// そういう URL では srcSet も sizes も付けない。
 function build(
   image: string,
   widths: readonly number[],

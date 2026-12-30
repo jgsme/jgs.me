@@ -15,7 +15,7 @@ const VIDEO_EXT_BY_TYPE: Record<string, string> = {
 
 // 画像以外で受ける型。記事に埋める部品の JSON (diary の xhtm)。
 // extForType は画像 (と opt-in の動画) の型判定として使われている
-// (img・ap・Gyazo・zet) ので混ぜず、mediaKey / putMedia で
+// (img・ap・zet) ので混ぜず、mediaKey / putMedia で
 // 呼び出し元が allowJson を明示したときだけ通す。
 const JSON_TYPE = "application/json";
 
@@ -57,7 +57,7 @@ export async function mediaKey(
 }
 
 // 画像 (allowJson なら部品の JSON も) を w-media に置いてキーを返す。未対応の Content-Type なら null。
-// Micropub の media endpoint (ingest)、Gyazo の取り込み (ingest)、Webmention の
+// Micropub の media endpoint (ingest)、zet の取り込み (ingest)、Webmention の
 // 画像取り込み (ap)、拡張からの投稿 (img) で共用する。worker をまたぐので
 // 独立したパッケージにある。
 export async function putMedia(

@@ -101,7 +101,6 @@ export async function handleLinkIndex(
     return new Response("invalid json", { status: 400 });
   }
 
-  // gyazoMigrate.ts の handleGyazoMigrate と同じ検査。
   // limit=-1 は SQLite の LIMIT -1 で「無制限」になり、全ページを 1
   // リクエストで舐めてしまうので弾く。limit=0 は runLinkIndex 側で
   // rows[-1] を踏まないよう直したが、そもそも 0 件処理する意味が無いので

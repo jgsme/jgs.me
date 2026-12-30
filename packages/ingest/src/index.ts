@@ -9,7 +9,6 @@ import {
   handleMicropubPost,
   handleMicropubSource,
 } from "./micropub";
-import { handleGyazoMigrate } from "./gyazoMigrate";
 import { handleLinkIndex } from "./linkIndex";
 import { handleMdBackfill } from "./mdBackfill";
 import { handleZetRehost } from "./zetBlob";
@@ -68,14 +67,6 @@ export default {
     }
 
     const db = drizzle(env.DB);
-
-    // Gyazo → R2 の移行バッチ。フェーズは body の phase で切り替える。
-    if (
-      request.method === "POST" &&
-      url.pathname === "/internal/gyazo-migrate"
-    ) {
-      return handleGyazoMigrate(request, env);
-    }
 
     // 被リンク索引の backfill。cursor を返しながら全ページを舐める。
     if (request.method === "POST" && url.pathname === "/internal/link-index") {

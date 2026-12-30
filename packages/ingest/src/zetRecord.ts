@@ -139,7 +139,8 @@ export function markBlobImages(text: string): string {
 
 // 既に付いた fragment (#.png) ごと拾う。page.image のように URL だけの
 // 文字列も通すので、末尾でも止まる。R2 の URL に差し替えると拡張子が
-// 付くので印は要らない。g 付きなので呼ぶたびに作る (gyazo.ts と同じ理由)。
+// 付くので印は要らない。g 付きの正規表現は
+// lastIndex を持ち回るので、呼ぶたびに作る。
 function blobURLPattern(): RegExp {
   return /(https:\/\/ds\.jgs\.me\/xrpc\/com\.atproto\.sync\.getBlob\?[^\s\]#]+)(?:#[^\s\]]*)?(?=[\s\]]|$)/g;
 }

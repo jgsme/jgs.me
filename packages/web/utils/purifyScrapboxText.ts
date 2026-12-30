@@ -24,7 +24,7 @@ export function purifyScrapboxText(text: string): string {
     .replace(/^(code|table):.+$/gm, "")
     .replace(/`[^`]+`/g, "")
     .replace(/\[\[https?:\/\/[^\s\]]+\]\]/g, "")
-    .replace(/\[[^\]]*\.(icon|jpg|jpeg|png|gif|svg|webp|gyazo)[^\]]*\]/gi, "")
+    .replace(/\[[^\]]*\.(icon|jpg|jpeg|png|gif|svg|webp)[^\]]*\]/gi, "")
     .replace(/\[https?:\/\/[^\s\]]+\s+([^\]]+)\]/g, "$1")
     .replace(/\[https?:\/\/[^\]]+\]/g, "")
     .replace(MOTE_URL, "")

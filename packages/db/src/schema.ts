@@ -342,8 +342,8 @@ export const followers = sqliteTable("follower", {
 
 // Gyazo から取り込んだ画像の対応表。
 // R2 のキーは内容の sha256 なので、この表が無いとキーから元の Gyazo 画像に
-// 戻れない。取り込みの再実行判断とロールバックがこの表に乗る。
-// 取得に失敗した画像は行を作らない。差し替え側は「表に無い = 触らない」で動く。
+// 戻れない。移行は 2026-12-31 に終わり、読み書きするコードはもう無い。
+// 記録として残す。
 export const gyazoMedia = sqliteTable("gyazo_media", {
   gyazoHash: text("gyazoHash").primaryKey(),
   r2Key: text("r2Key").notNull(),

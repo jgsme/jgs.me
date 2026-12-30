@@ -76,7 +76,7 @@ export async function runMdBackfill(
   return { processed: rows.length, nextCursor, items };
 }
 
-// D1 / R2 の binding をロジックの依存に差すだけの層 (handleGyazoMigrate と同じ)。
+// D1 / R2 の binding をロジックの依存に差すだけの層。
 export async function handleMdBackfill(
   request: Request,
   env: Env,

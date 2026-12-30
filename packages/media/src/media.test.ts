@@ -76,7 +76,7 @@ describe("mediaKey", () => {
 });
 
 // 部品の JSON は micropub の media endpoint からだけ受ける。
-// 他の呼び出し元 (img / ap / Gyazo / zet) は型判定で画像だけ通しているので、
+// 他の呼び出し元 (img / ap / zet) は型判定で画像だけ通しているので、
 // 既定では JSON を受けない。
 describe("JSON (allowJson)", () => {
   const json = new TextEncoder().encode('{"body":"<p>x</p>"}')

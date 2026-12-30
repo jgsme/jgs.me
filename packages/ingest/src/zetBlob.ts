@@ -55,7 +55,8 @@ export async function rehostBlobImages(
   return { text: markBlobImages(replaceBlobURLs(text, resolved)), resolved };
 }
 
-// Workers の fetch は User-Agent を送らない (gyazoMigrate.ts と同じ理由で付ける)。
+// Workers の fetch は User-Agent を送らない。UA 無しを弾く実装があるので付ける
+// (packages/ap/src/config.ts の USER_AGENT と同じ理由)。
 export const USER_AGENT = "jgs-me/0.1.0 (+https://w.jgs.me/)";
 
 export function blobRehoster(
@@ -174,7 +175,7 @@ export async function runZetRehost(
   return { processed: rows.length, nextCursor, items };
 }
 
-// blob を落とすので 1 回あたりは小さめ (gyazoMigrate の FETCH_MAX と同じ考え)。
+// blob を落とすので 1 回あたりは小さめ。
 export const ZET_REHOST_DEFAULT_LIMIT = 10;
 
 export async function handleZetRehost(
@@ -233,7 +234,8 @@ export async function handleZetRehost(
       });
     },
     setImage: async (row, image) => {
-      // URL の差し替えは編集ではないので updated は据え置く (gyazoMigrate と同じ)。
+      // URL の差し替えは編集ではないので updated は据え置く。
+      // page.updated は AS2 の updated として /o/<n> に出る。
       await db
         .update(pages)
         .set({ image, updated: row.updated })

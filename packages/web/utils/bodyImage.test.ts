@@ -45,17 +45,12 @@ describe("bodyImageSources", () => {
     expect(narrow.srcSet).toBe(wide.srcSet);
   });
 
-  it("幅を渡しても Gyazo や外部の画像は素通しする", () => {
+  it("幅を渡しても 外部の画像は素通しする", () => {
     const other = "https://example.com/a.png";
     expect(bodyImageSources(other, { width: 384 })).toEqual({ src: other });
   });
 
   // 変換が効くのは R2 の画像だけ。候補を並べても同じ URL が 3 本並ぶだけになる。
-  it("Gyazo の画像は src をそのまま返し srcSet も sizes も付けない", () => {
-    const gyazo = "https://gyazo.com/abc123/thumb/1000";
-    expect(bodyImageSources(gyazo)).toEqual({ src: gyazo });
-  });
-
   it("外部の画像は src をそのまま返し srcSet も sizes も付けない", () => {
     const other = "https://example.com/a.png";
     expect(bodyImageSources(other)).toEqual({ src: other });
@@ -93,7 +88,7 @@ describe("photoImageSources", () => {
     );
   });
 
-  it("Gyazo や外部の画像は素通しする", () => {
+  it("外部の画像は素通しする", () => {
     const other = "https://example.com/a.png";
     expect(photoImageSources(other)).toEqual({ src: other });
   });

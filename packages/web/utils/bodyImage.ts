@@ -24,7 +24,7 @@ type BodyImage = {
 export const QUOTE_CLIP_IMAGE_WIDTH = 384;
 
 // 記事本文の画像を出すための src / srcSet / sizes を組む。
-// 変換が効くのは R2 に取り込んだ画像だけ。Gyazo や外部の URL は thumbURL が
+// 変換が効くのは R2 に取り込んだ画像だけ。外部の URL は thumbURL が
 // 素通しするので、候補を並べても同じ URL が 3 本並ぶだけになる。
 // そういう URL では srcSet も sizes も付けない。
 //

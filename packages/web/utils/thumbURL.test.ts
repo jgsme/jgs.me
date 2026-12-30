@@ -24,14 +24,7 @@ describe("thumbURL", () => {
     );
   });
 
-  // 移行しない page が残るので Gyazo の分岐は生かしたまま。
-  it("Gyazo の /raw は /thumb/<size> に差し替える", () => {
-    expect(thumbURL("https://gyazo.com/abc123/raw")).toBe(
-      "https://gyazo.com/abc123/thumb/400",
-    );
-  });
-
-  it("Gyazo でも R2 でもない URL はそのまま返す", () => {
+  it("R2 でない URL はそのまま返す", () => {
     expect(thumbURL("https://example.com/a.png")).toBe(
       "https://example.com/a.png",
     );

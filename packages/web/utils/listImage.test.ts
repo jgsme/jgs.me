@@ -30,13 +30,6 @@ describe("cardImageSources", () => {
     );
   });
 
-  it("Gyazo の画像は src だけ返す", () => {
-    const gyazo = "https://gyazo.com/abc123/raw";
-    expect(cardImageSources(gyazo)).toEqual({
-      src: "https://gyazo.com/abc123/thumb/736",
-    });
-  });
-
   it("外部の画像はそのまま返す", () => {
     const other = "https://example.com/a.png";
     expect(cardImageSources(other)).toEqual({ src: other });
@@ -68,13 +61,6 @@ describe("tileImageSources", () => {
     );
   });
 
-  it("Gyazo の画像は src だけ返す", () => {
-    const gyazo = "https://gyazo.com/abc123/raw";
-    expect(tileImageSources(gyazo)).toEqual({
-      src: "https://gyazo.com/abc123/thumb/240",
-    });
-  });
-
   // ホスト名が前方一致するだけの別ホストを R2 と誤認しない。
   it("r2.jgs.me を名前に含むだけの別ホストは素通しする", () => {
     const evil = "https://r2.jgs.me.evil.example/a.png";
@@ -92,9 +78,9 @@ describe("timelineArticleImageSources", () => {
     );
   });
 
-  it("Gyazo の画像は src だけ返す", () => {
-    const gyazo = "https://gyazo.com/abc123/raw";
-    expect(timelineArticleImageSources(gyazo).srcSet).toBeUndefined();
+  it("外部の画像はそのまま返す", () => {
+    const other = "https://example.com/a.png";
+    expect(timelineArticleImageSources(other)).toEqual({ src: other });
   });
 });
 

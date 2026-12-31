@@ -7,6 +7,7 @@ import {
   remeasure,
 } from "../../article/@title/components/SpoilerGate";
 import { MotesContext } from "../../article/@title/components/Mote";
+import { MediaSizesContext } from "../../article/@title/components/BodyImage";
 import { OEmbedsContext } from "../../article/@title/components/OEmbed";
 import { XhtmPartsContext } from "../../article/@title/components/XhtmHost";
 
@@ -29,11 +30,13 @@ const Page = () => {
         <OEmbedsContext value={d.embeds}>
           <MotesContext value={d.motes}>
             <XhtmPartsContext value={d.xhtm}>
-              <SpoilerGate spoiler={d.spoiler} onReveal={remeasure}>
-                {d.blocks.map((block, i) => (
-                  <ScrapboxBlock key={i} block={block} />
-                ))}
-              </SpoilerGate>
+              <MediaSizesContext value={d.sizes}>
+                <SpoilerGate spoiler={d.spoiler} onReveal={remeasure}>
+                  {d.blocks.map((block, i) => (
+                    <ScrapboxBlock key={i} block={block} />
+                  ))}
+                </SpoilerGate>
+              </MediaSizesContext>
             </XhtmPartsContext>
           </MotesContext>
         </OEmbedsContext>

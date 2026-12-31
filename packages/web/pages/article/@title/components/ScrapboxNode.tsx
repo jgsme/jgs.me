@@ -1,10 +1,6 @@
 import React from "react";
 import type { Node as NodeType } from "@progfay/scrapbox-parser";
-import {
-  bodyImageSources,
-  photoImageSources,
-  QUOTE_CLIP_IMAGE_WIDTH,
-} from "@/utils/bodyImage";
+import { BodyImage } from "./BodyImage";
 import { decoClassName, decoLevel } from "./deco";
 import { quoteClassName } from "./quote";
 import { embedOf } from "./embed";
@@ -18,7 +14,6 @@ const BleedImage: React.FC<{ src: string; indent: number }> = ({
   src,
   indent,
 }) => {
-  const image = photoImageSources(src);
   return (
     <span
       className="block photo-bleed my-2"
@@ -32,14 +27,11 @@ const BleedImage: React.FC<{ src: string; indent: number }> = ({
           : undefined
       }
     >
-      <img
-        src={image.src}
-        srcSet={image.srcSet}
-        sizes={image.sizes}
-        alt=""
+      <BodyImage
+        key={src}
+        src={src}
+        variant="photo"
         className="block max-w-full h-auto rounded mx-auto"
-        loading="lazy"
-        decoding="async"
       />
     </span>
   );
@@ -126,16 +118,12 @@ export const ScrapboxNode: React.FC<{
       // それで画像の出方が変わるほうが読み手には不可解になる。
       if (photo) return <BleedImage src={node.src} indent={indent} />;
       if (!emphasizeQuote) {
-        const image = bodyImageSources(node.src);
         return (
-          <img
-            src={image.src}
-            srcSet={image.srcSet}
-            sizes={image.sizes}
-            alt=""
+          <BodyImage
+            key={node.src}
+            src={node.src}
+            variant="body"
             className="max-w-full h-auto rounded my-2"
-            loading="lazy"
-            decoding="async"
           />
         );
       }
@@ -144,19 +132,13 @@ export const ScrapboxNode: React.FC<{
       // 本文幅が 24rem を切るスマホで max-w-full との両立ができずはみ出す。
       // block の span は親の幅に収まったうえで 24rem で止まるので、中の img は
       // max-w-full のままでよい。
-      const image = bodyImageSources(node.src, {
-        width: QUOTE_CLIP_IMAGE_WIDTH,
-      });
       return (
         <span className="block max-w-96 mx-auto my-2">
-          <img
-            src={image.src}
-            srcSet={image.srcSet}
-            sizes={image.sizes}
-            alt=""
+          <BodyImage
+            key={node.src}
+            src={node.src}
+            variant="quote"
             className="max-w-full h-auto rounded mx-auto"
-            loading="lazy"
-            decoding="async"
           />
         </span>
       );

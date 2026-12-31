@@ -57,3 +57,16 @@ it("ネタバレでなければ本文をそのまま描く", () => {
   expect(html).toContain("犯人は執事");
   expect(html).not.toContain("表示する");
 });
+
+it("寸法を本文の画像に渡す", () => {
+  const src = "https://r2.jgs.me/a.png";
+  const d = articleData(false);
+  vi.mocked(useData).mockReturnValue({
+    ...d,
+    blocks: buildArticleBody(`題\n[${src}]`).blocks,
+    sizes: { [src]: { width: 1000, height: 500 } },
+  } as Data);
+  expect(renderToString(createElement(Page))).toContain(
+    'width="1000" height="500"',
+  );
+});

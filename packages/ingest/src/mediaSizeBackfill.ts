@@ -5,14 +5,16 @@ import {
   imageSize,
   isImageKey,
   saveMediaSizes,
+  withTimeout,
   type ImageSize,
 } from "@jigsaw/media/size";
 import type { Env } from "./index";
 
 // 約 7,000 枚を現実的な時間で終えつつ、開いたままの接続を積まない。
 const CONCURRENCY = 5;
-// 1 枚が固まってもリクエストは返し、errors に残す。
-const MEASURE_TIMEOUT_MS = 10_000;
+// 固まってもリクエストは返す。測定全体でなく呼び出しごとに切るのは、
+// info が固まった GIF をヘッダの読みに落とすため。
+const CALL_TIMEOUT_MS = 10_000;
 // known の inArray が D1 の 100 バインドに収まる範囲。
 const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;
@@ -26,18 +28,6 @@ export type MediaSizeBackfillDeps = {
   measure: (key: string) => Promise<ImageSize>;
   save: (rows: (ImageSize & { r2Key: string })[]) => Promise<void>;
 };
-
-async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`timeout ${ms}ms`)), ms);
-  });
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
-}
 
 export async function runMediaSizeBackfill(
   deps: MediaSizeBackfillDeps,
@@ -61,7 +51,7 @@ export async function runMediaSizeBackfill(
       targets.slice(i, i + CONCURRENCY).map(async (key) => {
         // 1 枚の例外で 500 にすると nextCursor が返らず、そこから先に進めない。
         try {
-          const size = await withTimeout(deps.measure(key), MEASURE_TIMEOUT_MS);
+          const size = await deps.measure(key);
           rows.push({ r2Key: key, ...size });
         } catch (e) {
           errors.push({
@@ -130,16 +120,23 @@ export async function handleMediaSizeBackfill(
       return new Set(rows.map((r) => r.r2Key));
     },
     measure: async (key) => {
-      const object = await env.MEDIA.get(key);
+      const limit = <T>(promise: Promise<T>) =>
+        withTimeout(promise, CALL_TIMEOUT_MS);
+      const object = await limit(env.MEDIA.get(key));
       if (!object) throw new Error("not found");
-      return imageSize(env.IMAGES, key, object.body, async () => {
-        // body は info が読み切っているので、先頭だけ取り直す。
-        const head = await env.MEDIA.get(key, {
-          range: { offset: 0, length: 10 },
-        });
-        if (!head) throw new Error("not found");
-        return new Uint8Array(await head.arrayBuffer());
-      });
+      return imageSize(
+        { info: async (stream) => limit(env.IMAGES.info(stream)) },
+        key,
+        object.body,
+        async () => {
+          // body は info に渡したので、先頭だけ取り直す。
+          const head = await limit(
+            env.MEDIA.get(key, { range: { offset: 0, length: 10 } }),
+          );
+          if (!head) throw new Error("not found");
+          return new Uint8Array(await limit(head.arrayBuffer()));
+        },
+      );
     },
     save: (rows) => saveMediaSizes(env.DB, rows),
   };

@@ -52,19 +52,22 @@ async function main(): Promise<void> {
   let saved = 0;
   const errors: Envelope["errors"] = [];
 
-  for (;;) {
-    const r: Envelope = await call(cursor);
-    seen += r.processed;
-    saved += r.saved;
-    errors.push(...r.errors);
-    console.error(`media-size: ${seen} objects, ${saved} saved`);
-    if (r.nextCursor === null) break;
-    cursor = r.nextCursor;
-  }
-
-  console.log(`${seen} objects, ${saved} saved, ${errors.length} errors`);
-  for (const e of errors) {
-    console.log(`error key=${e.key} ${e.error}`);
+  // 途中のページで落ちても、そこまでの結果は出してから落ちる。
+  try {
+    for (;;) {
+      const r: Envelope = await call(cursor);
+      seen += r.processed;
+      saved += r.saved;
+      errors.push(...r.errors);
+      console.error(`media-size: ${seen} objects, ${saved} saved`);
+      if (r.nextCursor === null) break;
+      cursor = r.nextCursor;
+    }
+  } finally {
+    console.log(`${seen} objects, ${saved} saved, ${errors.length} errors`);
+    for (const e of errors) {
+      console.log(`error key=${e.key} ${e.error}`);
+    }
   }
 }
 

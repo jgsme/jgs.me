@@ -108,6 +108,14 @@ describe("imageSize", () => {
     expect(head).not.toHaveBeenCalled();
   });
 
+  it("gif でヘッダも読めなければ元のエラーを throw", async () => {
+    const broken = vi.fn(async () => gifHead("GIF00a"));
+    await expect(
+      imageSize({ info: infoFail }, `${HASH}.gif`, stream(), broken),
+    ).rejects.toThrow("boom");
+    expect(broken).toHaveBeenCalledOnce();
+  });
+
   it("寸法の無い応答 (svg) は throw", async () => {
     const info: Info = async () => ({ format: "image/svg+xml" });
     await expect(

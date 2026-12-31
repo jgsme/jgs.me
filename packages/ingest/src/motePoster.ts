@@ -20,6 +20,7 @@ export type MotePoster = (ref: MoteRef) => Promise<MotePosterResult>;
 
 // JSON と poster の取得をまとめて 5 秒で諦める。micropub の応答の途中で走り、
 // diary の micropub client は 15 秒で切るので、ここで食い潰さない。
+// 写した poster の寸法の記録はこの期限の外で、最大 1.5 秒足される。
 const TIMEOUT_MS = 5000;
 
 // poster を w-media に写して URL を返す。fetch には signal を付ける。

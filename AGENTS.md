@@ -40,6 +40,7 @@ pnpm kind <url|id> <kind>       # clip.kind を変更 (link/quote/photo/video)
 pnpm kind --csv <path>         # CSV から一括変更
 pnpm md-backfill               # 検索インデックス用の md (w-md) を既存ページぶん埋める
 pnpm zet-rehost                # 取り込み済み zet の画像を PDS の blob から w-media に写す
+pnpm media-size                # w-media の画像の寸法を media_size に埋める
 pnpm clip-margin [--dry-run|--delete] # clip を Margin の at.margin.note として PDS に書き、clips コレクションに入れる。--delete は消す
 pnpm standard-publication      # standard.site の publication record (w.jgs.me) を PDS に書く。冪等
 ```
@@ -54,7 +55,7 @@ pnpm standard-publication      # standard.site の publication record (w.jgs.me)
 | `packages/web`    | メインの Web UI / API（Vike + React + Hono、Cloudflare Workers / Universal Deploy）                                |
 | `packages/og`     | OG 画像生成 Worker（Satori + Resvg）                                                                               |
 | `packages/home`   | ホームページ用 Worker                                                                                              |
-| `packages/cli`    | undo、kind、md-backfill、zet-rehost などの CLI                                                                     |
+| `packages/cli`    | undo、kind、md-backfill、zet-rehost、media-size などの CLI                                                         |
 | `packages/ingest` | Micropub 経由の取り込み、D1 migration の実行元。news 用の crawl と clef の中継は 2026-11-09 に別の Worker に移した |
 
 ### Web App (packages/web)
@@ -122,6 +123,17 @@ npx wrangler d1 migrations apply w --remote  # 適用
     表示は 2 段。SSR は常に素のグリッド (`AdventGrid`、月曜始まり 7 列) を出す。クライアントで画面幅 768px 以上・`navigator.gpu` あり・vgpu の `init()` 成功の全部が揃った時だけ、`AdventScene` が WebGPU のシーン (ネオン・ガラスの箱・金属のタイトル、`scene/`) をその上に重ねてグリッドを隠す。vgpu は `import("vgpu")` と `import("../scene/startScene")` の dynamic import で、条件を満たすまで読まず、Worker の bundle に入らない。`+Page.tsx` は `AdventScene` を `key={year}` で描く (vike はクライアント遷移で key 無しに描き直すので、無いと別の年に開いた状態と光を当てた日が残る)。色・寸法はシェーダーと JS の計算値に置き、class には出さない。
 
 zet 本文も R2 の `.sb`。画像は取り込み時に PDS の blob を w-media に写し、Image Transformations 用に r2.jgs.me の URL に差し替える。写せなかった blob だけ getBlob URL に `#.png` を付けて画像として読み込み、`pnpm zet-rehost` で後から拾う。
+
+### 画像の寸法 (`media_size`)
+
+記事の画像の読み込みでレイアウトが動かないように、w-media の画像の寸法を `media_size` 表 (r2Key PK, width, height) に持つ。測り方は `@jigsaw/media/size` (Cloudflare Images の `info`。GIF は断られてもヘッダから読む)。ingest と img は画像の保存時に記録し、1.5 秒で諦める (失敗しても保存は止めない)。取りこぼしと既存分は `pnpm media-size` (`/internal/media-size-backfill`、環境変数は `INGEST_URL` / `SIMILARITY_TOKEN`) が拾う。記録済みは測らないので何度流してもよい。
+
+出す順:
+
+1. **merge より前に**、この branch の worktree の `packages/ingest` から migration 0022 を当てる
+2. ingest と img を merge して deploy
+3. `pnpm media-size` を流す
+4. そのあとで寸法を読む web の PR を merge する (先に出すと、寸法の無い HTML が最大 1 日 edge に残る)
 
 ### mote を使うときに知っておくこと
 

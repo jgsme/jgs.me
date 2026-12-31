@@ -12,6 +12,7 @@ import {
 import { handleLinkIndex } from "./linkIndex";
 import { handleMdBackfill } from "./mdBackfill";
 import { handleZetRehost } from "./zetBlob";
+import { handleMediaSizeBackfill } from "./mediaSizeBackfill";
 import { handleClipNotes } from "./clipNotes";
 
 export interface Env {
@@ -84,6 +85,14 @@ export default {
     // 取り込み済みの zet の画像を PDS の blob から w-media に写すバッチ。
     if (request.method === "POST" && url.pathname === "/internal/zet-rehost") {
       return handleZetRehost(request, env);
+    }
+
+    // w-media の画像の寸法を media_size に埋めるバッチ。
+    if (
+      request.method === "POST" &&
+      url.pathname === "/internal/media-size-backfill"
+    ) {
+      return handleMediaSizeBackfill(request, env);
     }
 
     // clip を Margin の at.margin.note に写した形で返す。PDS への書き込みは CLI がやる。

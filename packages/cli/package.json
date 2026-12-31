@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "md-backfill": "node src/mdBackfill.ts",
     "zet-rehost": "node src/zetRehost.ts",
+    "media-size": "node src/mediaSize.ts",
     "clip-margin": "node src/clipMargin.ts",
     "standard-publication": "node src/standardPublication.ts"
   },

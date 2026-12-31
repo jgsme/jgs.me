@@ -42,6 +42,32 @@
   translate: -50% 0;
 }
 
+/* 寸法の分かっている本文画像が届くまで敷く地 (BodyImage)。背景だけを動かすので
+   レイアウトには触らない。背景の幅が 200% なので、位置 200% でちょうど 1 周し、
+   継ぎ目が出ない。 */
+@utility image-shimmer {
+  background-image: linear-gradient(
+    to right,
+    var(--color-surface),
+    var(--color-surface-strong),
+    var(--color-surface)
+  );
+  background-size: 200% 100%;
+  animation: image-shimmer 1.5s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes image-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
 /* 7〜10 段目の強調だけの行を本文幅の外に広げる。中央に置くやり方は photo-bleed
    と同じで、幅も max で本文幅を下限にする (画面が狭いと 90vw は本文幅より狭い)。
    広げるのは md 以上、インデント 0、強調だけの行に限る (isDecoBleedLine)。

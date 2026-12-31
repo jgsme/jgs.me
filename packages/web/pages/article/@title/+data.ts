@@ -30,6 +30,8 @@ import { collectMoteUrls, collectOEmbedUrls } from "./components/embed";
 import { fetchOEmbeds, type OEmbeds } from "@/server/oembed";
 import { fetchMotes, type Motes } from "@/server/mote";
 import { loadXhtmParts, type XhtmParts } from "./xhtmParts";
+import { collectImageUrls } from "./components/images";
+import { fetchMediaSizes, type MediaSizes } from "@/server/mediaSize";
 import { SPOILER_NOTICE } from "@/utils/spoiler";
 import { applyHtmlArticleCsp } from "@/utils/htmlArticle";
 
@@ -207,6 +209,7 @@ const data = async (c: Context) => {
       embeds: {} as OEmbeds,
       motes: {} as Motes,
       xhtm: {} as XhtmParts,
+      sizes: {} as MediaSizes,
       description: null,
       related: [],
       backlinks,
@@ -228,10 +231,11 @@ const data = async (c: Context) => {
   // 埋め込みの HTML は SSR で取っておく。記事ページはエッジに載るので、
   // oEmbed を叩くのはキャッシュが切れたときだけ。
   // code:xhtm の部品も SSR で読む。読めないものはその部品だけ描かれない。
-  const [embeds, motes, xhtm] = await Promise.all([
+  const [embeds, motes, xhtm, sizes] = await Promise.all([
     fetchOEmbeds(collectOEmbedUrls(filteredBlocks)),
     fetchMotes(collectMoteUrls(filteredBlocks)),
     loadXhtmParts(c.env.MEDIA, filteredBlocks),
+    fetchMediaSizes(db, collectImageUrls(filteredBlocks)),
   ]);
   // og:description は Bluesky / Threads のカードに出るので本文から作らない。
   const description = spoiler ? SPOILER_NOTICE : built.description;
@@ -264,6 +268,7 @@ const data = async (c: Context) => {
     embeds,
     motes,
     xhtm,
+    sizes,
     spoiler,
     fromDate,
     description,

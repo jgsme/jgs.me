@@ -184,7 +184,7 @@ describe("recordMediaSize", () => {
     expect(error).toHaveBeenCalledWith(`[media-size] ${HASH}.png boom`);
   });
 
-  it("info が決着しなくても 3 秒で諦める", async () => {
+  it("info が決着しなくても 1.5 秒で諦める", async () => {
     const { db, statements } = fakeDB();
     let done = false;
     const p = recordMediaSize(
@@ -192,7 +192,7 @@ describe("recordMediaSize", () => {
       `${HASH}.png`,
       bytes,
     ).then(() => (done = true));
-    await vi.advanceTimersByTimeAsync(2999);
+    await vi.advanceTimersByTimeAsync(1499);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     await p;
@@ -207,7 +207,7 @@ describe("recordMediaSize", () => {
       `${HASH}.gif`,
       bytes,
     );
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(1500);
     await p;
     expect(statements[0]!.params).toEqual([`${HASH}.gif`, 1462, 862]);
   });

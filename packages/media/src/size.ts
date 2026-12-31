@@ -6,8 +6,9 @@ export type ImageSize = { width: number; height: number };
 
 type Images = Pick<ImagesBinding, "info">;
 
-// 画像の保存は micropub の応答などの途中で走るので、測定で待たせない。
-const INFO_TIMEOUT_MS = 3000;
+// zet の画像は micropub の応答の中で 1 枚ずつ直列に測り、diary の client は
+// 15 秒で諦めるので短く切る。取りこぼしは backfill が拾う。
+const INFO_TIMEOUT_MS = 1500;
 
 // D1 は 1 文 100 バインドまで。1 行 3 列。
 const ROWS_PER_INSERT = 30;
@@ -69,7 +70,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   try {
     return await Promise.race([promise, timeout]);
   } finally {
-    clearTimeout(timer);
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 

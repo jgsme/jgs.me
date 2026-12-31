@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchBody } from "@jigsaw/db/fetch-body";
 import { fetchMotes } from "@/server/mote";
+import { fetchMediaSizes } from "@/server/mediaSize";
 import data from "./+data";
 
 const KEY = "A".repeat(43);
@@ -18,6 +19,9 @@ vi.mock("@/db/getDB", () => {
 vi.mock("@jigsaw/db/fetch-body", () => ({ fetchBody: vi.fn() }));
 vi.mock("@/server/oembed", () => ({ fetchOEmbeds: vi.fn(async () => ({})) }));
 vi.mock("@/server/mote", () => ({ fetchMotes: vi.fn(async () => ({})) }));
+vi.mock("@/server/mediaSize", () => ({
+  fetchMediaSizes: vi.fn(async () => ({})),
+}));
 vi.mock("../../article/@title/xhtmParts", () => ({
   loadXhtmParts: vi.fn(async () => ({})),
 }));
@@ -121,4 +125,16 @@ it("mote の link が無い下書きは motes が空", async () => {
   vi.mocked(fetchBody).mockResolvedValue("題\n本文");
   const d = await data(context(KEY, new Headers()));
   expect(d.motes).toEqual({});
+});
+
+it("本文の画像の寸法を引いて sizes で返す", async () => {
+  const a = "https://r2.jgs.me/a.png";
+  const b = "https://r2.jgs.me/b.png";
+  const sizes = { [a]: { width: 1000, height: 500 } };
+  rows.push(row);
+  vi.mocked(fetchBody).mockResolvedValue(`題\n[${a}]\n[[${b}]]`);
+  vi.mocked(fetchMediaSizes).mockResolvedValueOnce(sizes);
+  const d = await data(context(KEY, new Headers()));
+  expect(fetchMediaSizes).toHaveBeenCalledWith(expect.anything(), [a, b]);
+  expect(d.sizes).toEqual(sizes);
 });

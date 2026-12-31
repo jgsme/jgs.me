@@ -11,7 +11,7 @@ const MEDIA_BASE = "https://r2.jgs.me/";
 const KEYS_PER_QUERY = 90;
 
 // URL の #fragment と ?query は R2 の key に含まれない。
-function r2KeyOf(url: string): string | null {
+function mediaKeyOf(url: string): string | null {
   if (!url.startsWith(MEDIA_BASE)) return null;
   return url.slice(MEDIA_BASE.length).split(/[?#]/)[0];
 }
@@ -22,7 +22,7 @@ export async function fetchMediaSizes(
   urls: string[],
 ): Promise<MediaSizes> {
   const targets = urls.flatMap((url) => {
-    const key = r2KeyOf(url);
+    const key = mediaKeyOf(url);
     return key === null ? [] : [{ url, key }];
   });
   const keys = [...new Set(targets.map((t) => t.key))];

@@ -383,3 +383,11 @@ export const sharedImages = sqliteTable("shared_image", {
   // 同じ画像を拡張から投稿し直すと null に戻る。
   deletedAt: text("deleted_at"),
 });
+
+// w-media の画像の寸法。記事の描画前に枠の大きさを決めて、
+// 画像の読み込みでレイアウトが動かないようにする。
+export const mediaSizes = sqliteTable("media_size", {
+  r2Key: text("r2Key").primaryKey(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+});

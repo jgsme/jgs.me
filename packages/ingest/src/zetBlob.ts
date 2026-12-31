@@ -4,6 +4,7 @@ import { pages, zets } from "@jigsaw/db";
 import { r2KeyOf } from "@jigsaw/db/body-key";
 import { zetPath } from "@jigsaw/db/zet";
 import { putMedia } from "@jigsaw/media";
+import { recordMediaSize } from "@jigsaw/media/size";
 import { purge } from "./purge";
 import {
   extractBlobURLs,
@@ -77,9 +78,19 @@ export function blobRehoster(
 
 // fetchFn を差し替えられる版。envRehoster は global fetch を使う。
 export function rehosterWith(env: Env, fetchFn: FetchFn): RehostBlob {
+  // Images が固まっている時に 1 枚ごとに待つと micropub の応答が遅れ続けるので、
+  // 一度 timeout したら残りは測らない。取りこぼしは backfill が拾う。
+  let measure = true;
   return blobRehoster(
     fetchFn,
-    (bytes, type) => putMedia(env.MEDIA, bytes, type),
+    async (bytes, type) => {
+      const key = await putMedia(env.MEDIA, bytes, type);
+      // 直後に描かれる HTML に寸法が載るよう、URL を返す前に書く。
+      if (key !== null && measure) {
+        measure = (await recordMediaSize(env, key, bytes)) !== "timeout";
+      }
+      return key;
+    },
     env.MEDIA_BASE_URL,
   );
 }

@@ -189,6 +189,10 @@ describe("motePosterFromEnv", () => {
     const env = {
       MEDIA: { put: vi.fn(async () => undefined) },
       MEDIA_BASE_URL: "https://r2.jgs.me",
+      IMAGES: { info: async () => ({ width: 1, height: 1 }) },
+      DB: {
+        prepare: () => ({ bind: () => ({ run: async () => ({}) }) }),
+      },
     } as unknown as Env;
     return { calls, motePoster: motePosterFromEnv(env) };
   };

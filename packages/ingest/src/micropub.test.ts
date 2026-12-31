@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildCreateR2Put,
   handleMicropubMedia,
@@ -173,9 +173,27 @@ describe("handleMicropubPost: draft", () => {
 
 describe("handleMicropubMedia", () => {
   const puts: { key: string; type?: string }[] = [];
+  const info = vi.fn();
+  beforeEach(() => {
+    info.mockReset();
+    info.mockResolvedValue({ format: "image/png", width: 2, height: 3 });
+  });
+  // drizzle の insert が叩くのは prepare().bind().run() だけ。
+  const bound: unknown[][] = [];
   const env = {
     MICROPUB_TOKEN: "t",
     MEDIA_BASE_URL: "https://r2.example",
+    IMAGES: { info },
+    DB: {
+      prepare: () => ({
+        bind: (...params: unknown[]) => ({
+          run: async () => {
+            bound.push(params);
+            return {};
+          },
+        }),
+      }),
+    },
     MEDIA: {
       put: async (
         key: string,
@@ -240,5 +258,33 @@ describe("handleMicropubMedia", () => {
   it("未対応の型は 400", async () => {
     const res = await handleMicropubMedia(upload("application/pdf", "x"), env);
     expect(res.status).toBe(400);
+  });
+
+  it("画像は寸法を測って記録する", async () => {
+    const res = await handleMicropubMedia(upload("image/png", "sized"), env);
+    expect(res.status).toBe(201);
+    expect(info).toHaveBeenCalledTimes(1);
+    const key = res.headers.get("Location")!.split("/").at(-1);
+    expect(bound.at(-1)).toEqual([key, 2, 3]);
+  });
+
+  it("測れなくても 201 で Location は同じ", async () => {
+    const ok = await handleMicropubMedia(upload("image/png", "same"), env);
+    info.mockRejectedValue(new Error("boom"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await handleMicropubMedia(upload("image/png", "same"), env);
+    expect(res.status).toBe(201);
+    expect(res.headers.get("Location")).toBe(ok.headers.get("Location"));
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("JSON の部品は測らない", async () => {
+    const res = await handleMicropubMedia(
+      upload("application/json", '{"body":"z"}'),
+      env,
+    );
+    expect(res.status).toBe(201);
+    expect(info).not.toHaveBeenCalled();
   });
 });

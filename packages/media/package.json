@@ -3,11 +3,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/media.ts"
+    ".": "./src/media.ts",
+    "./size": "./src/size.ts"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@jigsaw/db": "workspace:*",
+    "drizzle-orm": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",

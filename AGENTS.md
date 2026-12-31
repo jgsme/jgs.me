@@ -40,6 +40,7 @@ pnpm kind <url|id> <kind>       # clip.kind を変更 (link/quote/photo/video)
 pnpm kind --csv <path>         # CSV から一括変更
 pnpm md-backfill               # 検索インデックス用の md (w-md) を既存ページぶん埋める
 pnpm zet-rehost                # 取り込み済み zet の画像を PDS の blob から w-media に写す
+pnpm media-size                # w-media の画像の寸法を media_size に埋める
 pnpm clip-margin [--dry-run|--delete] # clip を Margin の at.margin.note として PDS に書き、clips コレクションに入れる。--delete は消す
 pnpm standard-publication      # standard.site の publication record (w.jgs.me) を PDS に書く。冪等
 ```
@@ -54,7 +55,7 @@ pnpm standard-publication      # standard.site の publication record (w.jgs.me)
 | `packages/web`    | メインの Web UI / API（Vike + React + Hono、Cloudflare Workers / Universal Deploy）                                |
 | `packages/og`     | OG 画像生成 Worker（Satori + Resvg）                                                                               |
 | `packages/home`   | ホームページ用 Worker                                                                                              |
-| `packages/cli`    | undo、kind、md-backfill、zet-rehost などの CLI                                                                     |
+| `packages/cli`    | undo、kind、md-backfill、zet-rehost、media-size などの CLI                                                         |
 | `packages/ingest` | Micropub 経由の取り込み、D1 migration の実行元。news 用の crawl と clef の中継は 2026-11-09 に別の Worker に移した |
 
 ### Web App (packages/web)
@@ -123,6 +124,17 @@ npx wrangler d1 migrations apply w --remote  # 適用
 
 zet 本文も R2 の `.sb`。画像は取り込み時に PDS の blob を w-media に写し、Image Transformations 用に r2.jgs.me の URL に差し替える。写せなかった blob だけ getBlob URL に `#.png` を付けて画像として読み込み、`pnpm zet-rehost` で後から拾う。
 
+### 画像の寸法 (`media_size`)
+
+記事の画像の読み込みでレイアウトが動かないように、w-media の画像の寸法を `media_size` 表 (r2Key PK, width, height) に持つ。測り方は `@jigsaw/media/size` (Cloudflare Images の `info`。GIF は断られてもヘッダから読む)。ingest と img は画像の保存時に記録し、測定は 1.5 秒で諦める (失敗しても保存は止めない)。zet の blob は 1 枚が timeout したら、その取り込みの残りは測らない。`packages/ap` (Webmention の画像) は保存時に記録しない。これらと取りこぼし、既存分は `pnpm media-size` (`/internal/media-size-backfill`、環境変数は `INGEST_URL` / `SIMILARITY_TOKEN`) が拾う。記録済みは測らないので何度流してもよい。
+
+出す順:
+
+1. **merge より前に**、この branch の worktree の `packages/ingest` から migration 0022 を当てる
+2. ingest と img を merge して deploy
+3. `pnpm media-size` を流す。失敗した画像があっても exit 0 なので、最後の error 一覧を読んで流し直す。壊れたファイルなど直らない error もあるので、0 件は条件にしない
+4. そのあとで寸法を読む web の PR を merge する (先に出すと、寸法の無い HTML が最大 1 日 edge に残る)
+
 ### mote を使うときに知っておくこと
 
 - 記事ページは `s-maxage=86400` で edge に載る。mote を消した後や、JSON が取れなかった時の描画は最大 1 日残る。消えた mote がリンクに落ちるのは `<video>` が読み込みに失敗した時点で、`preload="none"` なので読み込みは再生しようとした時に始まる。それまでは、消えた `autoplay: false` の mote は poster の読めないプレイヤーに見える。
@@ -150,8 +162,9 @@ web の `@/*` は `packages/web/` 基準（`tsconfig.json` と `vite.config.ts`�
 | `draft`           | 公開前の article (id, key, title, bodyKey, spoiler, mf2, created, updated)。page と無関係                  |
 | `advent_calendar` | 年ごとの期間 (year PK, startDay, endDay, updated)。12 月の startDay〜endDay 日                             |
 | `advent`          | 記事と箱の対応 (id, pageID, year, day, created)。pageID は FK → `page.id` で unique、(year, day) も unique |
+| `media_size`      | w-media の画像の寸法 (r2Key PK, width, height)                                                             |
 
-`page.image` (一覧のサムネと OG 画像) の決め方。article / clip は photo > 本文の先頭画像 > 本文の最初の mote の poster > 無し (`packages/ingest/src/motePoster.ts` の `articleImage`)。zet は本文の先頭画像 > 最初の mote の poster > 無し (`resolveImage`)。poster は mote の JSON の `posterUrl` (origin が `mote.jgs.me` のものだけ) を w-media に写した URL。mote の取得は JSON と poster の download をまとめて 1 つの 5 秒の期限で行う (同じ `AbortSignal.timeout(5000)` を両方に渡す)。この取得は micropub の応答の途中で走り、diary の micropub client は 15 秒で切るため、ここで時間を食い潰さない。失敗しても取り込みは止めない。結果は `poster` / `none` / `unavailable` の 3 つで、`none` は mote が消えている (404) か `posterUrl` が null、`unavailable` はそれ以外 (timeout・通信失敗・404 以外の 4xx・5xx・壊れた JSON・`posterUrl` が無い / 文字列でない・mote の URL でない (origin 違い・userinfo 付き)・写せなかった)。article と zet の update で `unavailable` なら前の `image` を残し (zet は `findZetByAtUri` が `page.image` を返す)、`none` なら null にする。create は前の値が無いので `unavailable` も null。既知の副作用: update で本文の画像を外して mote を足し、その時 mote が `unavailable` だと、外した画像が次の update までサムネに残る。poster の大きさは jgs.me 側では制限しない (mote の appview が 1MB に抑える)。本文から mote の URL を `purifyScrapboxText` が抜粋 (`articleBody.ts` の description など) から落とす。
+`page.image` (一覧のサムネと OG 画像) の決め方。article / clip は photo > 本文の先頭画像 > 本文の最初の mote の poster > 無し (`packages/ingest/src/motePoster.ts` の `articleImage`)。zet は本文の先頭画像 > 最初の mote の poster > 無し (`resolveImage`)。poster は mote の JSON の `posterUrl` (origin が `mote.jgs.me` のものだけ) を w-media に写した URL。mote の取得は JSON と poster の download をまとめて 1 つの 5 秒の期限で行う (同じ `AbortSignal.timeout(5000)` を両方に渡す)。この取得は micropub の応答の途中で走り、diary の micropub client は 15 秒で切るため、ここで時間を食い潰さない。写した poster の寸法の記録はこの期限の外 (測定は 1.5 秒で諦める)。失敗しても取り込みは止めない。結果は `poster` / `none` / `unavailable` の 3 つで、`none` は mote が消えている (404) か `posterUrl` が null、`unavailable` はそれ以外 (timeout・通信失敗・404 以外の 4xx・5xx・壊れた JSON・`posterUrl` が無い / 文字列でない・mote の URL でない (origin 違い・userinfo 付き)・写せなかった)。article と zet の update で `unavailable` なら前の `image` を残し (zet は `findZetByAtUri` が `page.image` を返す)、`none` なら null にする。create は前の値が無いので `unavailable` も null。既知の副作用: update で本文の画像を外して mote を足し、その時 mote が `unavailable` だと、外した画像が次の update までサムネに残る。poster の大きさは jgs.me 側では制限しない (mote の appview が 1MB に抑える)。本文から mote の URL を `purifyScrapboxText` が抜粋 (`articleBody.ts` の description など) から落とす。
 
 `page.spoiler` は diary が付けるネタバレの印 (article は Micropub の `spoiler` property、zet は record の `spoiler`)。立っている page は Bluesky / Threads / ActivityPub に題と URL だけを出し、Webmention を送らない。`page.image` (一覧のサムネと OG 画像) は伏せず、普段どおり本文の先頭画像を持つ (アイキャッチにネタバレになる画像を置かない運用)。web は記事ページの本文を HTML に描いたまま hidden で隠し、「表示する」を押すと見せる (bot には読ませる)。zets 一覧・検索・RSS・og:description で抜粋を伏せる。
 

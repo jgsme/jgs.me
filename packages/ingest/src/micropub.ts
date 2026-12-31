@@ -30,6 +30,7 @@ import { parseTargetURL } from "./target";
 import { assertNotDraft, payloadPostStatus } from "./postStatus";
 import { handleDraftCreate, handleDraftUpdate } from "./draftStore";
 import { putMedia } from "@jigsaw/media";
+import { recordMediaSize } from "@jigsaw/media/size";
 import { articleImage, motePosterFromEnv } from "./motePoster";
 import { uniqueTitle } from "./uniqueTitle";
 import {
@@ -944,6 +945,9 @@ export async function handleMicropubMedia(
       { status: 400 },
     );
   }
+
+  // 直後の publish で描かれる HTML に寸法が載るよう、応答より前に書く。
+  await recordMediaSize(env, key, bytes);
 
   return new Response(null, {
     status: 201,

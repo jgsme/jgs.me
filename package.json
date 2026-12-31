@@ -16,6 +16,7 @@
     "kind": "pnpm --filter cli kind",
     "md-backfill": "pnpm --filter cli md-backfill",
     "zet-rehost": "pnpm --filter cli zet-rehost",
+    "media-size": "pnpm --filter cli media-size",
     "clip-margin": "pnpm --filter cli clip-margin",
     "standard-publication": "pnpm --filter cli standard-publication"
   },

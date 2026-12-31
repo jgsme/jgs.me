@@ -17,6 +17,8 @@
       "persist": true,
     },
   },
+  // 画像の寸法を測る (@jigsaw/media/size)。
+  "images": { "binding": "IMAGES" },
   "d1_databases": [
     {
       "binding": "DB",

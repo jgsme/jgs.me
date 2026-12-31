@@ -93,3 +93,50 @@ describe("photoImageSources", () => {
     expect(photoImageSources(other)).toEqual({ src: other });
   });
 });
+
+const variant = (w: number) =>
+  `${CDN}/width=${w},format=auto,onerror=redirect/deadbeef.png`;
+
+const srcSetOf = (widths: number[]) =>
+  widths.map((w) => `${variant(w)} ${w}w`).join(", ");
+
+describe("原寸が分かる画像", () => {
+  it.each([
+    [1000, [420, 840, 1000]],
+    [300, [300]],
+    [840, [420, 840]],
+    [1536, [420, 840, 1536]],
+    [4000, [420, 840, 1536]],
+  ])("本文: 原寸 %i の候補は %j", (width, widths) => {
+    const image = bodyImageSources(R2, { size: { width, height: 100 } });
+    expect(image.srcSet).toBe(srcSetOf(widths));
+  });
+
+  it("写真: 最大の候補に届かない原寸は、原寸そのものを候補に残す", () => {
+    const image = photoImageSources(R2, {
+      size: { width: 2000, height: 1000 },
+    });
+    expect(image.srcSet).toBe(srcSetOf([420, 840, 1536, 2000]));
+  });
+
+  it.each([
+    [300, 300],
+    [1000, 840],
+  ])("原寸 %i の src は %i", (width, expected) => {
+    const size = { width, height: 100 };
+    expect(bodyImageSources(R2, { size }).src).toBe(variant(expected));
+  });
+
+  it("width / height は原寸を返す", () => {
+    const size = { width: 1000, height: 500 };
+    expect(bodyImageSources(R2, { size })).toMatchObject(size);
+    expect(photoImageSources(R2, { size })).toMatchObject(size);
+  });
+
+  it("外部の画像は原寸を渡しても src だけ", () => {
+    const other = "https://example.com/a.png";
+    const size = { width: 300, height: 200 };
+    expect(bodyImageSources(other, { size })).toEqual({ src: other });
+    expect(photoImageSources(other, { size })).toEqual({ src: other });
+  });
+});

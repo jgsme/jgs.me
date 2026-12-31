@@ -47,6 +47,7 @@ function pageData(
     embeds: {},
     motes: {},
     xhtm: {},
+    sizes: {},
     blocks: [],
     description: null,
     related: [],

@@ -20,6 +20,7 @@ const draftData = (): Data => ({
   embeds: {},
   motes: {},
   xhtm: {},
+  sizes: {},
   spoiler: false,
 });
 

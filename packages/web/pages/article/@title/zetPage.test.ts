@@ -31,6 +31,7 @@ function zetData(heading: string, isName: boolean): Data {
     embeds: {},
     motes: {},
     xhtm: {},
+    sizes: {},
     blocks: [],
     spoiler: false,
     fromDate: "2026-10-11",

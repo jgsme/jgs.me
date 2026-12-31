@@ -170,11 +170,13 @@ describe("recordMediaSize", () => {
 
   it("測った寸法を書き、タイマーを残さない", async () => {
     const { db, statements } = fakeDB();
-    await recordMediaSize(
-      { DB: db, IMAGES: { info: infoOk } },
-      `${HASH}.png`,
-      bytes,
-    );
+    expect(
+      await recordMediaSize(
+        { DB: db, IMAGES: { info: infoOk } },
+        `${HASH}.png`,
+        bytes,
+      ),
+    ).toBe("ok");
     expect(statements[0]!.params).toEqual([`${HASH}.png`, 640, 480]);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -187,7 +189,7 @@ describe("recordMediaSize", () => {
         `${HASH}.png`,
         bytes,
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe("failed");
     expect(statements).toHaveLength(0);
     expect(error).toHaveBeenCalledWith(`[media-size] ${HASH}.png boom`);
   });
@@ -199,11 +201,11 @@ describe("recordMediaSize", () => {
       { DB: db, IMAGES: { info: infoHang } },
       `${HASH}.png`,
       bytes,
-    ).then(() => (done = true));
+    ).finally(() => (done = true));
     await vi.advanceTimersByTimeAsync(1499);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    await p;
+    expect(await p).toBe("timeout");
     expect(statements).toHaveLength(0);
     expect(error).toHaveBeenCalledOnce();
   });
@@ -216,7 +218,8 @@ describe("recordMediaSize", () => {
       bytes,
     );
     await vi.advanceTimersByTimeAsync(1500);
-    await p;
+    // ヘッダで寸法が取れても、呼び出し側が次を控えられるように timeout。
+    expect(await p).toBe("timeout");
     expect(statements[0]!.params).toEqual([`${HASH}.gif`, 1462, 862]);
   });
 
@@ -230,7 +233,7 @@ describe("recordMediaSize", () => {
         `${HASH}.png`,
         bytes,
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe("failed");
     expect(error).toHaveBeenCalledOnce();
   });
 
@@ -242,7 +245,7 @@ describe("recordMediaSize", () => {
         `${HASH}.png`,
         bytes,
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe("failed");
     expect(error).toHaveBeenCalledOnce();
   });
 

@@ -62,13 +62,15 @@ export async function saveMediaSizes(
   }
 }
 
+class TimeoutError extends Error {}
+
 export async function withTimeout<T>(
   promise: Promise<T>,
   ms: number,
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`timeout ${ms}ms`)), ms);
+    timer = setTimeout(() => reject(new TimeoutError(`timeout ${ms}ms`)), ms);
   });
   try {
     return await Promise.race([promise, timeout]);
@@ -78,25 +80,36 @@ export async function withTimeout<T>(
 }
 
 // 寸法は無くても画像は出せるので、失敗しても画像の保存は止めない (reject しない)。
+// "timeout" は info が固まった印で、まとめて測る側が残りを控えるのに使う。
+// GIF がヘッダから寸法を取れた場合も、待った時間は同じなので "timeout"。
 export async function recordMediaSize(
   env: { DB: D1Database; IMAGES: Images },
   key: string,
   bytes: ArrayBuffer,
-): Promise<void> {
-  if (!isImageKey(key)) return;
+): Promise<"ok" | "failed" | "timeout"> {
+  if (!isImageKey(key)) return "ok";
+  let timedOut = false;
   try {
     const size = await imageSize(
       {
-        info: async (stream) =>
-          withTimeout(env.IMAGES.info(stream), INFO_TIMEOUT_MS),
+        info: async (stream) => {
+          try {
+            return await withTimeout(env.IMAGES.info(stream), INFO_TIMEOUT_MS);
+          } catch (error) {
+            timedOut = error instanceof TimeoutError;
+            throw error;
+          }
+        },
       },
       key,
       new Response(bytes).body!,
       async () => new Uint8Array(bytes.slice(0, 10)),
     );
     await saveMediaSizes(env.DB, [{ r2Key: key, ...size }]);
+    return timedOut ? "timeout" : "ok";
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[media-size] ${key} ${message}`);
+    return timedOut ? "timeout" : "failed";
   }
 }

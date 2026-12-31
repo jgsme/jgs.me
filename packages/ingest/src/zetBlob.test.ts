@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Env } from "./index";
 import {
   blobRehoster,
+  rehostBlobs,
   rehosterWith,
   runZetRehost,
   type ZetRehostDeps,
@@ -86,6 +87,39 @@ describe("rehosterWith", () => {
     expect(url).toMatch(/\.png$/);
     expect(info).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  // 中身 (= R2 のキー) の違う 3 枚
+  const urls = [1, 2, 3].map((n) => `${BLOB}${n}`);
+  const distinct = async (url: string) =>
+    new Response(url, { headers: { "Content-Type": "image/png" } });
+
+  it("info が固まったら残りの画像は測らず、URL は全部返す", async () => {
+    vi.useFakeTimers();
+    const info = vi.fn(() => new Promise<never>(() => {}));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const p = rehostBlobs(urls, rehosterWith(fakeEnv(info), distinct));
+    await vi.waitFor(() => expect(info).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect((await p).size).toBe(3);
+    expect(info).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it("普通の失敗なら後の画像も測る", async () => {
+    const info = vi.fn(async () => {
+      throw new Error("boom");
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const out = await rehostBlobs(urls, rehosterWith(fakeEnv(info), distinct));
+
+    expect(out.size).toBe(3);
+    expect(info).toHaveBeenCalledTimes(3);
     error.mockRestore();
   });
 });

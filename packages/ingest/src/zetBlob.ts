@@ -78,12 +78,17 @@ export function blobRehoster(
 
 // fetchFn を差し替えられる版。envRehoster は global fetch を使う。
 export function rehosterWith(env: Env, fetchFn: FetchFn): RehostBlob {
+  // Images が固まっている時に 1 枚ごとに待つと micropub の応答が遅れ続けるので、
+  // 一度 timeout したら残りは測らない。取りこぼしは backfill が拾う。
+  let measure = true;
   return blobRehoster(
     fetchFn,
     async (bytes, type) => {
       const key = await putMedia(env.MEDIA, bytes, type);
       // 直後に描かれる HTML に寸法が載るよう、URL を返す前に書く。
-      if (key !== null) await recordMediaSize(env, key, bytes);
+      if (key !== null && measure) {
+        measure = (await recordMediaSize(env, key, bytes)) !== "timeout";
+      }
       return key;
     },
     env.MEDIA_BASE_URL,

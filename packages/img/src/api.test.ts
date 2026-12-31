@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import app from "./api";
 
 describe("api", () => {
@@ -43,6 +43,41 @@ describe("api", () => {
     );
     expect(res.status).toBe(413);
     expect(await res.json()).toMatchObject({ error: "too_large" });
+  });
+
+  // 行が無い新規投稿に見える最小の D1。
+  const db = {
+    prepare: () => ({
+      bind: () => ({ raw: async () => [], run: async () => ({}) }),
+    }),
+  };
+
+  it.each([
+    ["測れる", async () => ({ width: 2, height: 3 }), 0],
+    ["測れない", async () => Promise.reject(new Error("boom")), 1],
+  ])("画像の投稿は寸法を%s時も 201", async (_, measure, errors) => {
+    const info = vi.fn(measure);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const form = new FormData();
+    form.set("image", new File(["png"], "x.png", { type: "image/png" }));
+    const res = await app.request(
+      "/api/images",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer secret" },
+        body: form,
+      },
+      {
+        IMG_TOKEN: "secret",
+        DB: db,
+        MEDIA: { put: async () => undefined },
+        IMAGES: { info },
+      },
+    );
+    expect(res.status).toBe(201);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(errors);
+    error.mockRestore();
   });
 
   // API を Vike の前に置いているので、ここに無いパスは Vike に渡る。

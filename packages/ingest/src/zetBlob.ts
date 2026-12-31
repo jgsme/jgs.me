@@ -4,6 +4,7 @@ import { pages, zets } from "@jigsaw/db";
 import { r2KeyOf } from "@jigsaw/db/body-key";
 import { zetPath } from "@jigsaw/db/zet";
 import { putMedia } from "@jigsaw/media";
+import { recordMediaSize } from "@jigsaw/media/size";
 import { purge } from "./purge";
 import {
   extractBlobURLs,
@@ -79,7 +80,12 @@ export function blobRehoster(
 export function rehosterWith(env: Env, fetchFn: FetchFn): RehostBlob {
   return blobRehoster(
     fetchFn,
-    (bytes, type) => putMedia(env.MEDIA, bytes, type),
+    async (bytes, type) => {
+      const key = await putMedia(env.MEDIA, bytes, type);
+      // 直後に描かれる HTML に寸法が載るよう、URL を返す前に書く。
+      if (key !== null) await recordMediaSize(env, key, bytes);
+      return key;
+    },
     env.MEDIA_BASE_URL,
   );
 }

@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { eq, sql } from "drizzle-orm";
 import { sharedImages } from "@jigsaw/db";
 import { putMedia } from "@jigsaw/media";
+import { recordMediaSize } from "@jigsaw/media/size";
 import { isAuthorized } from "./auth";
 import { MAX_UPLOAD_BYTES } from "./config";
 import { isUploadError, parseUpload } from "./upload";
@@ -78,8 +79,14 @@ app.post("/api/images", async (c) => {
       if (!row) return "none";
       return row.deletedAt === null ? "live" : "deleted";
     },
-    put: (bytes, contentType) =>
-      putMedia(c.env.MEDIA, bytes, contentType, { video: true }),
+    put: async (bytes, contentType) => {
+      const key = await putMedia(c.env.MEDIA, bytes, contentType, {
+        video: true,
+      });
+      // 直後に貼られて描かれる HTML に寸法が載るよう、応答より前に書く。
+      if (key !== null) await recordMediaSize(c.env, key, bytes);
+      return key;
+    },
     insert: async (row) => {
       // state → insert は check-then-act なので、同じ画像の POST が重なると
       // 2 本目が PK 衝突する。行が既にあるなら何もしないのが正しい

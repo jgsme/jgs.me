@@ -25,6 +25,8 @@ export interface Env {
   // 検索インデックス (AutoRAG w-rag) が食う md。原本とは別バケット。
   MD: R2Bucket;
   MEDIA_BASE_URL: string;
+  // 画像の寸法を測る (@jigsaw/media/size)。
+  IMAGES: ImagesBinding;
   AP: Fetcher;
   // 記事ページのエッジキャッシュを消す口 (web の POST /internal/purge)。
   WEB: Fetcher;

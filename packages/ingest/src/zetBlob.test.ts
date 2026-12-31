@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Env } from "./index";
 import {
   blobRehoster,
+  rehosterWith,
   runZetRehost,
   type ZetRehostDeps,
   type ZetRehostRow,
@@ -49,6 +51,42 @@ describe("blobRehoster", () => {
       "https://r2.jgs.me",
     );
     await expect(rehost(BLOB)).rejects.toThrow("404");
+  });
+});
+
+describe("rehosterWith", () => {
+  function fakeEnv(info: () => Promise<unknown>): Env {
+    return {
+      MEDIA_BASE_URL: "https://r2.jgs.me",
+      MEDIA: { put: async () => undefined },
+      IMAGES: { info },
+      DB: {
+        prepare: () => ({ bind: () => ({ run: async () => ({}) }) }),
+      },
+    } as unknown as Env;
+  }
+  const png = async () =>
+    new Response(new Uint8Array([1, 2, 3]), {
+      headers: { "Content-Type": "image/png" },
+    });
+
+  it("写した画像の寸法を測る", async () => {
+    const info = vi.fn(async () => ({ width: 2, height: 3 }));
+    const url = await rehosterWith(fakeEnv(info), png)(BLOB);
+    expect(url).toMatch(/^https:\/\/r2\.jgs\.me\/[0-9a-f]{64}\.png$/);
+    expect(info).toHaveBeenCalledTimes(1);
+  });
+
+  it("測れなくても URL を返す", async () => {
+    const info = vi.fn(async () => {
+      throw new Error("boom");
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const url = await rehosterWith(fakeEnv(info), png)(BLOB);
+    expect(url).toMatch(/\.png$/);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });
 

@@ -85,6 +85,7 @@ it("テスト用 worker の実行環境が本番と揃っている", () => {
     return {
       compatibility_date: config.compatibility_date,
       compatibility_flags: config.compatibility_flags,
+      rules: config.rules,
     };
   };
   expect(read("./wrangler.jsonc")).toEqual(read("../wrangler.jsonc"));

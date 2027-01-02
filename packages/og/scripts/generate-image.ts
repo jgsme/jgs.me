@@ -3,12 +3,12 @@ import path from "node:path";
 import { initWasm } from "@resvg/resvg-wasm";
 import { init as initSatori } from "satori/standalone";
 
-// wrangler の rules (Data) と同じく、woff を ArrayBuffer で import できるようにする。
+// wrangler の rules (Data) と同じく、woff2 を ArrayBuffer で import できるようにする。
 // 登録より後に読む必要があるので、src/image は dynamic import にする
 Bun.plugin({
-  name: "woff-data",
+  name: "woff2-data",
   setup(build) {
-    build.onLoad({ filter: /\.woff$/ }, async ({ path }) => ({
+    build.onLoad({ filter: /\.woff2$/ }, async ({ path }) => ({
       exports: { default: await Bun.file(path).arrayBuffer() },
       loader: "object",
     }));
@@ -28,7 +28,7 @@ async function initializeWasm() {
   const wasmBuffer = await readFile(wasmPath);
   await initWasm(wasmBuffer);
   // @ts-expect-error require.resolve is not in standard TS typings
-  await initSatori(await readFile(require.resolve("satori/yoga.wasm")));
+  await initSatori(await readFile(require.resolve("satori/layout.wasm")));
 }
 
 async function main() {

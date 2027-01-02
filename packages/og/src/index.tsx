@@ -18,7 +18,7 @@ import { initWasm } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
 import { init as initSatori } from "satori/standalone";
 // @ts-expect-error wasm import
-import yogaWasm from "satori/yoga.wasm";
+import yogaWasm from "satori/layout.wasm";
 
 type Bindings = {
   DB: D1Database;

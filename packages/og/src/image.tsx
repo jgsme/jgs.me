@@ -4,8 +4,8 @@
 import satori from "satori/standalone";
 import { Resvg } from "@resvg/resvg-wasm";
 // wrangler.jsonc の rules (Data) で ArrayBuffer として bundle に入る
-// @ts-expect-error woff import
-import fontData from "../assets/noto-sans-jp-japanese-700-normal.woff";
+// @ts-expect-error woff2 import
+import fontData from "../assets/noto-sans-jp-japanese-700-normal.woff2";
 
 const truncateString = (str: string, maxLength: number) => {
   if (str.length <= maxLength) {
@@ -177,6 +177,7 @@ export async function generateTitleOgImage(title: string): Promise<Uint8Array> {
         flexDirection: "column",
         alignItems: "center",
         backgroundColor: BG_COLOR,
+        boxSizing: "border-box",
         padding: "32px 32px 0 32px",
       }}
     >
@@ -189,6 +190,7 @@ export async function generateTitleOgImage(title: string): Promise<Uint8Array> {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          boxSizing: "border-box",
           padding: "40px 60px",
         }}
       >
@@ -301,6 +303,7 @@ export async function generateImageWithTitleOgImage(
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            boxSizing: "border-box",
             padding: "32px",
           }}
         >
@@ -313,6 +316,7 @@ export async function generateImageWithTitleOgImage(
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              boxSizing: "border-box",
               padding: "40px",
             }}
           >
@@ -374,6 +378,7 @@ export async function generateImageWithTitleOgImage(
           flexDirection: "column",
           alignItems: "center",
           backgroundColor: BG_COLOR,
+          boxSizing: "border-box",
           paddingTop: "20px",
         }}
       >
@@ -393,6 +398,7 @@ export async function generateImageWithTitleOgImage(
             display: "flex",
             alignItems: "stretch",
             justifyContent: "center",
+            boxSizing: "border-box",
             padding: "16px 32px",
           }}
         >
@@ -404,6 +410,7 @@ export async function generateImageWithTitleOgImage(
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              boxSizing: "border-box",
               padding: "24px 40px",
             }}
           >

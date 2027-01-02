@@ -6,5 +6,5 @@
   "compatibility_date": "2025-08-28",
   "compatibility_flags": ["nodejs_compat"],
   "main": "worker.ts",
-  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
+  "rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
 }

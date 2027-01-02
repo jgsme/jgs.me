@@ -5,7 +5,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/index.tsx",
   // OG 画像のフォントを ArrayBuffer として import する
-  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
+  "rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
   "observability": {
     "logs": {
       "enabled": true,

@@ -4,6 +4,8 @@
   "compatibility_date": "2025-08-28",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/index.tsx",
+  // OG 画像のフォントを ArrayBuffer として import する
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
   "observability": {
     "logs": {
       "enabled": true,

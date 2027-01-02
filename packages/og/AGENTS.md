@@ -20,6 +20,8 @@ This package is a Cloudflare Worker (`w-og`) that dynamically generates Open Gra
 - The worker's entry point is `src/index.tsx`. It defines the Hono application that receives requests for OG images.
 - It uses React with JSX to define the visual template for the images.
 - When a request is received, it likely fetches data from the D1 Database (`DB` binding), renders a React component with that data, converts it to a PNG using Satori and Resvg, and returns the image.
+- The font (Noto Sans JP 700, `assets/*.woff`) is bundled into the worker via `rules` (Data) in `wrangler.jsonc`, not fetched at runtime. `test/wrangler.jsonc` needs the same `rules`. Its license is `assets/noto-sans-jp-LICENSE`.
+- Satori is imported from `satori/standalone` and initialized inside the request (`ensureWasm`). The default `satori` entry starts initializing at module load, and workerd cancels the first request that waits for it as hung.
 - The generated images may be cached in the Cloudflare R2 bucket (`OG` binding) to improve performance and reduce redundant generation.
 
 ## Building and Running

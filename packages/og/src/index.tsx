@@ -16,6 +16,9 @@ import {
 import { initWasm } from "@resvg/resvg-wasm";
 // @ts-expect-error wasm import
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
+import { init as initSatori } from "satori/standalone";
+// @ts-expect-error wasm import
+import yogaWasm from "satori/yoga.wasm";
 
 type Bindings = {
   DB: D1Database;
@@ -31,11 +34,15 @@ type RegenerateParams = {
 const app = new Hono<{ Bindings: Bindings }>();
 
 let wasmInitialized = false;
-app.use("*", async (c, next) => {
-  if (!wasmInitialized) {
-    await initWasm(resvgWasm);
-    wasmInitialized = true;
-  }
+async function ensureWasm() {
+  if (wasmInitialized) return;
+  await initWasm(resvgWasm);
+  await initSatori(yogaWasm);
+  wasmInitialized = true;
+}
+
+app.use("*", async (_c, next) => {
+  await ensureWasm();
   await next();
 });
 
@@ -175,6 +182,8 @@ export class RegenerateWorkflow extends WorkflowEntrypoint<
     });
 
     await step.do("regenerate-og", async () => {
+      // Workflow は Hono の middleware を通らないので、ここでも初期化する
+      await ensureWasm();
       const { image } = pageInfo;
       const title = pageDisplayTitle(pageInfo);
 

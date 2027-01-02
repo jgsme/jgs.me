@@ -1,5 +1,11 @@
-import satori from "satori";
+// 既定の "satori" は module の読み込み時に yoga の wasm を初期化し始める。workerd では
+// それを最初のリクエストが待つと hung と判定されて 500 になるので、standalone を使い、
+// 呼ぶ側がリクエストの中で init する
+import satori from "satori/standalone";
 import { Resvg } from "@resvg/resvg-wasm";
+// wrangler.jsonc の rules (Data) で ArrayBuffer として bundle に入る
+// @ts-expect-error woff import
+import fontData from "../assets/noto-sans-jp-japanese-700-normal.woff";
 
 const truncateString = (str: string, maxLength: number) => {
   if (str.length <= maxLength) {
@@ -12,12 +18,7 @@ const OG_WIDTH = 1200;
 const OG_HEIGHT = 630;
 const BG_COLOR = "#82221c";
 
-async function loadFont(): Promise<ArrayBuffer> {
-  const res = await fetch(
-    "https://cdn.jsdelivr.net/fontsource/fonts/noto-sans-jp@latest/japanese-700-normal.woff",
-  );
-  return res.arrayBuffer();
-}
+const font: ArrayBuffer = fontData;
 
 const markSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 115.17 108.76" fill="#efefef">
   <path d="M50.61,40.08H87.34L75.63,50.85l-.11,48-10.4,9.91,0-33.23-15.57,0L49.5,98.85l-10.68,9.91v-58M49.58,64.8l15.57,0v-14H49.58Z"/>
@@ -119,8 +120,6 @@ async function fetchImageAsDataUri(url: string): Promise<ImageInfo> {
 }
 
 export async function generateDefaultOgImage(): Promise<Uint8Array> {
-  const font = await loadFont();
-
   const element = (
     <div
       style={{
@@ -156,8 +155,6 @@ export async function generateDefaultOgImage(): Promise<Uint8Array> {
 }
 
 export async function generateTitleOgImage(title: string): Promise<Uint8Array> {
-  const font = await loadFont();
-
   let fontSize = 72;
   let maxLength = 50;
   if (title.length > 40) {
@@ -240,8 +237,6 @@ export async function generateImageWithTitleOgImage(
   title: string,
   imageUrl: string,
 ): Promise<Uint8Array> {
-  const font = await loadFont();
-
   const imageInfo = await fetchImageAsDataUri(imageUrl);
   const isLandscape = imageInfo.width > imageInfo.height;
 

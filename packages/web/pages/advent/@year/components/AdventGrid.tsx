@@ -4,12 +4,10 @@ import type { AdventDay } from "../adventDays";
 // 月曜始まり。leadBlanks と揃える。
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
-// embedded: トップに埋め込む (トップの main と重ならないよう section にする)
 type Props = {
   year: number;
   lead: number;
   days: AdventDay[];
-  embedded?: boolean;
 };
 
 // 12 月の何日か。マスに大きく出す数字。
@@ -60,10 +58,9 @@ const DayCell = ({ d }: { d: AdventDay }) => {
 };
 
 // WebGPU の無い端末・JS の無い環境でも読める素の暦。黒地に白い文字。
-export const AdventGrid = ({ year, lead, days, embedded = false }: Props) => {
-  const Main = embedded ? "section" : "main";
+export const AdventGrid = ({ year, lead, days }: Props) => {
   return (
-    <Main className="min-h-screen bg-ink text-paper px-4 py-8">
+    <main className="min-h-screen bg-ink text-paper px-4 py-8">
       <h1 className="max-w-content mx-auto mb-8 text-4xl md:text-6xl font-bold">
         COUNTDOWN CALENDAR {year}
       </h1>
@@ -90,6 +87,6 @@ export const AdventGrid = ({ year, lead, days, embedded = false }: Props) => {
           </ol>
         </div>
       </div>
-    </Main>
+    </main>
   );
 };

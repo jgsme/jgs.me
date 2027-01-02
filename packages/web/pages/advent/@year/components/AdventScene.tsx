@@ -20,9 +20,6 @@ type Props = React.PropsWithChildren<{
   year: number;
   lead: number;
   days: AdventDay[];
-  // トップに埋め込む。画面全体ではなく 1 画面ぶんの区画に収め、下に続く中身を覆わない。
-  // canvas は画面に固定のままで、下の中身が不透明な地で上に重なって隠す
-  embedded?: boolean;
 }>;
 
 type Mods = { init: typeof init; start: typeof startScene };
@@ -64,13 +61,7 @@ const Box = () => <span className="block w-full aspect-square" />;
 // 幅 768px 以上で WebGPU が使えるときだけシーンを出して素の暦を隠す。
 // それ以外は何もしない (素の暦のまま)。vgpu とシーンは dynamic import で読むので、
 // SSR と幅の狭い端末は読み込まない。
-export const AdventScene = ({
-  year,
-  lead,
-  days,
-  embedded = false,
-  children,
-}: Props) => {
+export const AdventScene = ({ year, lead, days, children }: Props) => {
   // vgpu とシーンを読めた (幅と navigator.gpu の条件を満たした)
   const [mods, setMods] = useState<Mods | null>(null);
   // シーンが描き始めた。これが立ってから素の暦を隠し、シーンの DOM を見せる
@@ -84,7 +75,6 @@ export const AdventScene = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Scene | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // effect は SSR では走らないが、build 時に消える条件で包んでおくと
@@ -169,18 +159,6 @@ export const AdventScene = ({
     };
   }, [mods, days, year]);
 
-  // 埋め込んだ時、区画が画面から外れている間は描かない
-  useEffect(() => {
-    if (!embedded || !active) return;
-    const stage = stageRef.current;
-    if (stage === null || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      sceneRef.current?.pause(!entry.isIntersecting);
-    });
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [embedded, active]);
-
   const open = () => {
     sceneRef.current?.scatter(true);
     setOpened(true);
@@ -205,12 +183,9 @@ export const AdventScene = ({
   };
 
   const rows = Math.ceil((lead + days.length) / COLUMNS);
-  // 埋め込んだ時は区画の中に収める (ページのスクロールで一緒に流れる)
-  const stageClass = embedded ? "absolute inset-0" : "fixed inset-0";
-  const Main = embedded ? "section" : "main";
 
   return (
-    <div className={embedded ? "relative min-h-screen" : undefined}>
+    <>
       {/* 幅の広い画面では、シーンを出すか決まるまで中身を隠して黒地だけ見せる。
           JS が無い時は noscript の style で見せる */}
       <div hidden={active} className="min-h-screen bg-ink">
@@ -223,8 +198,7 @@ export const AdventScene = ({
       </div>
       {mods !== null && (
         <div
-          ref={stageRef}
-          className={`${stageClass} overflow-hidden text-paper ${active ? "visible" : "invisible"}`}
+          className={`fixed inset-0 overflow-hidden text-paper ${active ? "visible" : "invisible"}`}
           style={{
             background: "rgb(5, 0, 0)",
             fontFamily:
@@ -245,12 +219,12 @@ export const AdventScene = ({
               type="button"
               aria-label="カレンダーを開く"
               onClick={open}
-              className={`${stageClass} z-40 cursor-pointer bg-transparent text-transparent`}
+              className="fixed inset-0 z-40 cursor-pointer bg-transparent text-transparent"
             >
               開く
             </button>
           )}
-          <Main
+          <main
             className="relative z-10 h-full grid place-items-center"
             style={{ paddingTop: STAGE_TOP }}
           >
@@ -313,9 +287,9 @@ export const AdventScene = ({
                 );
               })}
             </div>
-          </Main>
+          </main>
         </div>
       )}
-    </div>
+    </>
   );
 };

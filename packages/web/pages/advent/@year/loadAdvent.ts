@@ -10,7 +10,7 @@ type DB = ReturnType<typeof getDB>;
 const DEFAULT_START_DAY = 1;
 const DEFAULT_END_DAY = 25;
 
-// その年の暦。/advent/@year とトップ (乗っ取り中) の両方が使う。
+// その年の暦。
 export async function loadAdvent(db: DB, year: number) {
   const [found] = await db
     .select({

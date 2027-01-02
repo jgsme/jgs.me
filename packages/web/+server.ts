@@ -17,10 +17,7 @@ import { draftHeadersMiddleware } from "./pages/draft/@key/draftHeaders";
 
 const app = new Hono<{ Bindings: Bindings }>();
 
-// トップはカウントダウンカレンダーに乗っ取っていて、記事を出した日の箱と today の枠が
-// 変わるので /advent/* と同じ 5 分に縮める (記事の公開では / を purge しない)。
-// 乗っ取りを外したら 86400 に戻す
-app.use("/", createCacheMiddleware(300));
+app.use("/", createCacheMiddleware(86400));
 app.use("/pages/*", createCacheMiddleware(86400));
 app.use("/a/*", createCacheMiddleware(604800));
 app.use("/p/*", createCacheMiddleware(604800));
